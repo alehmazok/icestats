@@ -1,32 +1,59 @@
 # IceStats
 
-Откуда родом игроки НХЛ: карта мира и список команд. Выберите команду, и страны, где родились игроки её текущего состава, закрасятся по количеству игроков. Нажмите на страну, чтобы увидеть игроков с фото.
+Where do NHL players come from? A world map plus a list of NHL teams. Pick a team, and the countries where its players were born are shaded by player count. Click a country to see its players with photos.
 
-Интерфейс на русском и английском (Interface in Russian and English): язык выбирается по настройкам браузера (русский для ru/be/uk, иначе английский), переключатель RU / EN запоминает выбор. Строки лежат в `src/i18n.js`.
+Live site: https://alehmazok.github.io/icestats/
 
-## Данные
+## Features
 
-Составы берутся из публичного NHL API (`api-web.nhle.com`): `/v1/standings/now` для списка команд и `/v1/roster/{TEAM}/current` для игроков. API не отдаёт CORS-заголовки, поэтому браузер не ходит в него напрямую: скрипт `scripts/fetch-data.mjs` заранее сохраняет всё в `public/data/nhl.json`, а сайт читает этот статический файл.
+- Choropleth world map with World / North America / Europe views, plus a ranked country list.
+- Whole-league view or any single team, with teams grouped by division.
+- Includes everyone who played for or was on the team's roster this season, including players sent down to the AHL or traded. A "Current roster only" toggle limits the view to today's roster.
+- Player cards show the headshot, number, position, birthplace and games played this season.
+- UI in English and Russian. The default comes from the browser language (Russian for `ru`/`be`/`uk`, English otherwise), and the RU / EN switch remembers the choice. Strings live in `src/i18n.js`.
+- Light, dark and auto (system) themes.
 
-## Локальный запуск
+## Data
+
+Rosters come from the public NHL API (`api-web.nhle.com`). The API sends no CORS headers, so the browser never calls it directly. Instead, `scripts/fetch-data.mjs` downloads everything ahead of time into `public/data/nhl.json`, and the site reads that static file.
+
+For each team the script merges these sources:
+
+- `/v1/standings/now`: the team list, with a built-in fallback list.
+- `/v1/roster/{TEAM}/current`: the current roster.
+- `/v1/roster/{TEAM}/{SEASON}`: the season roster, which keeps players sent down to the AHL.
+- `/v1/club-stats/{TEAM}/{SEASON}/2`: everyone who has played a regular-season game for the team, with games played.
+- `/v1/player/{ID}/landing`: the birthplace of players missing from the roster lists, such as traded players.
+
+The data logic lives in `scripts/nhl-data.mjs`. The script refuses to write the file if fewer than 30 teams were fetched.
+
+## Local development
 
 ```bash
 npm install
-npm run fetch-data   # скачать составы в public/data/nhl.json
+npm run fetch-data   # download rosters into public/data/nhl.json
 npm run dev
 ```
 
-## Тесты
+## Tests
 
 ```bash
-npm test          # один прогон
+npm test             # single run
 npm run test:watch
 ```
 
-Тесты на Vitest лежат в `tests/`: логика загрузки и склейки данных (`scripts/nhl-data.mjs`, NHL API подменяется фейком), шкала цветов, склонения и коды стран, а также интерфейс приложения в jsdom (выбор команды, страны, фильтр текущего состава, тема). Они запускаются в CI на каждом PR и перед каждым деплоем.
+Vitest tests live in `tests/` and cover:
 
-## Деплой
+- the data pipeline, run against a fake NHL API;
+- the color scale, plural forms, country codes and translations;
+- the app UI in jsdom.
 
-GitHub Action `.github/workflows/deploy.yml` при каждом пуше в `main` и раз в сутки (09:00 UTC) скачивает свежие составы, собирает сайт и публикует его на GitHub Pages: https://alehmazok.github.io/icestats/
+They run in CI on every pull request and before every deploy.
 
-Один раз нужно включить Pages: Settings → Pages → Source: **GitHub Actions**.
+## Deployment
+
+The GitHub Action `.github/workflows/deploy.yml` runs on every push to `main` and daily at 09:00 UTC. It runs the tests, downloads fresh rosters, builds the site and publishes it to GitHub Pages.
+
+`.github/workflows/check.yml` runs on pull requests. It runs the tests, fetches real data, prints a data summary and builds the site.
+
+GitHub Pages must be enabled once under Settings → Pages → Source: **GitHub Actions**.
