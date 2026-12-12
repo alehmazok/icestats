@@ -3,6 +3,7 @@ import { geoConicConformal, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import Avatar from './Avatar.jsx';
+import { spreadCircles } from './spread.js';
 import { careerPlaces, teamCity, logoUrl, gaa, savePct, seasonRange } from './teamCities.js';
 
 const WIDTH = 960;
@@ -81,7 +82,12 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
   const logoFailed = (code) => setNoLogo((m) => ({ ...m, [code]: true }));
   const shown = active ?? route.at(-1) ?? null; // the latest team's callout is open by default
 
-  const xy = useMemo(() => Object.fromEntries(places.map((p) => [p.key, projection(p.lonlat)])), [places, projection]);
+  // True city positions, and circle positions nudged apart where cities are close together.
+  const cityXY = useMemo(() => Object.fromEntries(places.map((p) => [p.key, projection(p.lonlat)])), [places, projection]);
+  const xy = useMemo(
+    () => spreadCircles(places.map((p) => ({ key: p.key, x: cityXY[p.key][0], y: cityXY[p.key][1], r: Math.max(radius(p.totals.gp), 9) }))),
+    [places, cityXY],
+  );
   const byKey = Object.fromEntries(places.map((p) => [p.key, p]));
   const totalGames = (stints ?? []).reduce((n, s) => n + s.gp, 0);
   const teamsCount = new Set((stints ?? []).map((s) => s.team)).size;
@@ -119,6 +125,8 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
               ))}
               {[...places].sort((a, b) => b.totals.gp - a.totals.gp).map((p) => {
                 const [x, y] = xy[p.key];
+                const [cx, cy] = cityXY[p.key];
+                const moved = Math.hypot(x - cx, y - cy) > 2;
                 const r = radius(p.totals.gp);
                 return (
                   <g
@@ -131,6 +139,12 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
                     onFocus={() => setActive(p.key)}
                     onClick={() => setActive(p.key)}
                   >
+                    {moved && (
+                      <>
+                        <line x1={cx} y1={cy} x2={x} y2={y} className="leader" />
+                        <circle cx={cx} cy={cy} r={2.5} className="city-dot" />
+                      </>
+                    )}
                     <circle cx={x} cy={y} r={r} className={hasLogo(p) ? 'with-logo' : undefined} />
                     {hasLogo(p) ? (
                       <>
@@ -196,11 +210,20 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
                 </thead>
                 <tbody>
                   {stints.map((s, i) => {
-                    const key = teamCity(s.team)?.key;
+                    const { key, logo } = teamCity(s.team) ?? {};
                     return (
                     <tr key={i} className={key && key === shown ? 'active' : undefined} onMouseEnter={() => key && setActive(key)}>
                       <td>{key ? byKey[key].order : '—'}</td>
-                      <td>{s.team}</td>
+                      <td>
+                        <span className="team-cell">
+                          {logo && !noLogo[logo] ? (
+                            <img src={logoUrl(logo, dark)} alt="" onError={() => logoFailed(logo)} />
+                          ) : (
+                            <i aria-hidden="true" />
+                          )}
+                          {s.team}
+                        </span>
+                      </td>
                       <td>{seasonRange(s.from, s.to)}</td>
                       {Object.entries(stats).map(([k, value]) => <td key={k} className="num">{value(s)}</td>)}
                     </tr>
