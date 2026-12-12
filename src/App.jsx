@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import WorldMap, { REGIONS } from './WorldMap.jsx';
-import { plural, gamesWord, countriesWord } from './format.js';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
+import { useLang, LANGS } from './i18n.js';
 
 const ALL = 'ALL';
-const THEMES = { auto: 'Авто', light: 'Светлая', dark: 'Тёмная' };
-const POS = { C: 'Ц', L: 'ЛН', R: 'ПН', D: 'З', G: 'В' };
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -17,6 +15,7 @@ export default function App() {
   const [region, setRegion] = useState('world');
   const [onlyCurrent, setOnlyCurrent] = useState(false);
   const theme = useTheme();
+  const { lang, setLang, t } = useLang();
   // NHL serves a dark-background variant of every logo.
   const logo = (url) => (theme.resolved === 'dark' ? url?.replace('_light.svg', '_dark.svg') : url);
 
@@ -50,34 +49,43 @@ export default function App() {
     setCountry(null);
   };
 
-  if (error) return <div className="status">Не удалось загрузить данные: {error}</div>;
-  if (!data) return <div className="status">Загрузка…</div>;
+  if (error) return <div className="status">{t.loadError(error)}</div>;
+  if (!data) return <div className="status">{t.loading}</div>;
 
   const current = team === ALL ? null : data.teams.find((t) => t.abbrev === team);
   const countryPlayers = country ? players.filter((p) => p.country === country) : [];
-  const divisions = groupBy(data.teams, (t) => t.division ?? 'НХЛ');
+  const divisions = groupBy(data.teams, (tm) => tm.division ?? t.nhl);
 
   return (
     <div className="app">
       <aside className="teams">
         <h1>IceStats</h1>
-        <p className="sub">Откуда родом игроки НХЛ</p>
+        <p className="sub">{t.subtitle}</p>
         <button className={`team${team === ALL ? ' active' : ''}`} onClick={() => selectTeam(ALL)}>
-          <span className="logo all">НХЛ</span> Вся лига
+          <span className="logo all">{t.nhl}</span> {t.wholeLeague}
         </button>
         {Object.entries(divisions).map(([div, teams]) => (
           <div key={div}>
             <h3>{div}</h3>
-            {teams.map((t) => (
-              <button key={t.abbrev} className={`team${team === t.abbrev ? ' active' : ''}`} onClick={() => selectTeam(t.abbrev)}>
-                <img className="logo" src={logo(t.logo)} alt="" loading="lazy" onError={hideImg} /> {t.name}
+            {teams.map((tm) => (
+              <button key={tm.abbrev} className={`team${team === tm.abbrev ? ' active' : ''}`} onClick={() => selectTeam(tm.abbrev)}>
+                <img className="logo" src={logo(tm.logo)} alt="" loading="lazy" onError={hideImg} /> {tm.name}
               </button>
             ))}
           </div>
         ))}
-        <p className="updated">Данные: NHL API, {new Date(data.updatedAt).toLocaleDateString('ru-RU')}</p>
-        <div className="segmented theme-switch" aria-label="Тема">
-          {Object.entries(THEMES).map(([key, label]) => (
+        <p className="updated">
+          {t.dataSource}: NHL API, {new Date(data.updatedAt).toLocaleDateString(t.dateLocale)}
+        </p>
+        <div className="segmented theme-switch" aria-label={t.languageLabel}>
+          {Object.entries(LANGS).map(([key, label]) => (
+            <button key={key} className={lang === key ? 'active' : ''} onClick={() => setLang(key)} lang={key}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="segmented theme-switch" aria-label={t.themeLabel}>
+          {Object.entries(t.themes).map(([key, label]) => (
             <button key={key} className={theme.mode === key ? 'active' : ''} onClick={() => theme.setMode(key)}>
               {label}
             </button>
@@ -88,29 +96,29 @@ export default function App() {
       <main>
         <header className="title">
           <div>
-            <h2>{current ? current.name : 'Вся лига'}</h2>
+            <h2>{current ? current.name : t.wholeLeague}</h2>
             <p>
-              {players.length} {plural(players.length)} из {ranking.length} {countriesWord(ranking.length)}
-              {data.season && ` · сезон ${data.season.slice(0, 4)}–${data.season.slice(6)}`}
+              {t.summary(players.length, ranking.length)}
+              {data.season && ` · ${t.season(`${data.season.slice(0, 4)}–${data.season.slice(6)}`)}`}
             </p>
             <label className="toggle">
               <input type="checkbox" checked={onlyCurrent} onChange={(e) => { setOnlyCurrent(e.target.checked); setCountry(null); }} />
-              Только текущий состав
+              {t.onlyCurrent}
             </label>
           </div>
           <div className="segmented">
-            {Object.entries(REGIONS).map(([key, r]) => (
+            {Object.keys(REGIONS).map((key) => (
               <button key={key} className={region === key ? 'active' : ''} onClick={() => setRegion(key)}>
-                {r.label}
+                {t.regions[key]}
               </button>
             ))}
           </div>
         </header>
 
-        <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} />
+        <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} lang={lang} t={t} />
 
-        <div className="legend" aria-label="Легенда">
-          <span>Игроков:</span>
+        <div className="legend" aria-label={t.legendLabel}>
+          <span>{t.legend}</span>
           {bins.map((b) => (
             <span key={b.from} className="legend-item">
               <i style={{ background: b.color }} /> {b.from === b.to ? b.from : `${b.from}–${b.to}`}
@@ -123,9 +131,9 @@ export default function App() {
             <>
               <div className="details-head">
                 <h3>
-                  {flag(country)} {countryName(country)} · {countryPlayers.length} {plural(countryPlayers.length)}
+                  {flag(country)} {countryName(country, lang)} · {t.players(countryPlayers.length)}
                 </h3>
-                <button className="link" onClick={() => setCountry(null)}>← все страны</button>
+                <button className="link" onClick={() => setCountry(null)}>{t.allCountries}</button>
               </div>
               <div className="players">
                 {countryPlayers.map((p) => (
@@ -135,15 +143,15 @@ export default function App() {
                       <strong>{p.name}</strong>
                       <span>
                         {p.number != null && `#${p.number} · `}
-                        {POS[p.position] ?? p.position}
+                        {t.positions[p.position] ?? p.position}
                         {team === ALL && ` · ${p.team}`}
                       </span>
                       <span className="muted">{[p.city, p.region].filter(Boolean).join(', ')}</span>
                       {(p.gamesPlayed > 0 || p.current === false) && (
                         <span className="muted">
-                          {p.gamesPlayed > 0 && `${p.gamesPlayed} ${gamesWord(p.gamesPlayed)} в сезоне`}
+                          {p.gamesPlayed > 0 && t.gamesInSeason(p.gamesPlayed)}
                           {p.gamesPlayed > 0 && p.current === false && ' · '}
-                          {p.current === false && <em>не в текущем составе</em>}
+                          {p.current === false && <em>{t.notCurrent}</em>}
                         </span>
                       )}
                     </div>
@@ -153,13 +161,13 @@ export default function App() {
             </>
           ) : (
             <>
-              <h3>Страны</h3>
-              <p className="muted">Нажмите на страну на карте или в списке, чтобы увидеть игроков.</p>
+              <h3>{t.countries}</h3>
+              <p className="muted">{t.hint}</p>
               <ol className="ranking">
                 {ranking.map(([a3, n]) => (
                   <li key={a3}>
                     <button onClick={() => setCountry(a3)}>
-                      <span className="name">{flag(a3)} {countryName(a3)}</span>
+                      <span className="name">{flag(a3)} {countryName(a3, lang)}</span>
                       <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
                       <span className="num">{n}</span>
                     </button>
