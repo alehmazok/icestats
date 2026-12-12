@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
-import App from '../src/App.jsx';
+import App, { mergeTraded } from '../src/App.jsx';
 
 const player = (id, name, country, extra = {}) => ({
   id, name, number: id, position: 'C', country, city: 'City', region: null,
@@ -252,5 +252,43 @@ describe('App', () => {
     window.history.replaceState(null, '', '/#team=XXX&player=999');
     render(<App />);
     expect(await screen.findByText('Вся лига', { selector: 'h2' })).toBeInTheDocument();
+  });
+
+  it('shows a traded player once across the league and does not leave stale cards when switching countries', async () => {
+    const data = structuredClone(DATA);
+    // Marner played for both teams this season
+    data.teams[0].players.push(player(6, 'Mitch Marner', 'CAN', { current: false, gamesPlayed: 5 }));
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => data });
+    render(<App />);
+    await screen.findByText('Вся лига', { selector: 'h2' });
+    expect(header()).toHaveTextContent('6 игроков из 4 стран');
+
+    const country = (a3) => document.querySelector(`path.country[data-country="${a3}"]`);
+    fireEvent.click(country('CAN'));
+    expect(panelTitle()).toHaveTextContent('Канада · 1 игрок');
+    expect(screen.getAllByText('Mitch Marner')).toHaveLength(1);
+    expect(screen.getByText(/15 матчей в сезоне/)).toBeInTheDocument();
+    expect(screen.getByText(/· VAN, TOR/)).toBeInTheDocument();
+
+    // switching straight to another country on the map must replace the whole list
+    fireEvent.click(country('SWE'));
+    expect(panelTitle()).toHaveTextContent('Швеция · 2 игрока');
+    expect(screen.queryByText('Mitch Marner')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.players .player')).toHaveLength(2);
+  });
+});
+
+describe('mergeTraded', () => {
+  it('merges a player listed by several teams', () => {
+    const merged = mergeTraded([
+      { id: 1, team: 'VAN', gamesPlayed: 10, current: false },
+      { id: 2, team: 'VAN', gamesPlayed: 3, current: true },
+      { id: 1, team: 'TOR', gamesPlayed: 5, current: true },
+    ]);
+    expect(merged).toEqual([
+      { id: 1, team: 'VAN, TOR', gamesPlayed: 15, current: true },
+      { id: 2, team: 'VAN', gamesPlayed: 3, current: true },
+    ]);
+    expect(mergeTraded([{ id: 3, team: 'A', current: false }, { id: 3, team: 'B', current: false }])[0].current).toBe(false);
   });
 });

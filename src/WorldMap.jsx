@@ -47,6 +47,7 @@ export default function WorldMap({ counts, color, selected, onSelect, region, la
             <path
               key={s.id}
               d={s.d}
+              data-country={s.a3 ?? undefined}
               style={{ fill: n ? color(n) : EMPTY }}
               className={`country${n ? ' has-players' : ''}${isSel ? ' selected' : ''}`}
               onMouseMove={(e) => {
