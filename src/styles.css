@@ -113,9 +113,25 @@ main { padding: 20px 24px 40px; min-width: 0; }
 .player div { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
 .player strong { font-size: 14px; }
 
+/* phone: the team list is an off-canvas drawer opened from a top bar */
+.mobile-bar, .menu-close, .backdrop { display: none; }
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; }
-  .teams { position: static; max-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .mobile-bar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .mobile-bar strong { font-size: 18px; }
+  .mobile-bar-team { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .menu-button { border: 0; background: none; font-size: 22px; line-height: 1; padding: 6px 8px; margin-left: -8px; border-radius: 6px; }
+  .menu-button:hover { background: var(--hover); }
+  .teams {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 30; width: min(300px, 85vw); max-height: none; height: 100%;
+    border-right: 1px solid var(--line); box-shadow: 0 0 24px rgba(0,0,0,.25);
+    transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s;
+  }
+  .teams.open { transform: none; visibility: visible; transition: transform .2s ease; }
+  .menu-close { display: block; position: absolute; top: 10px; right: 10px; border: 0; background: none; font-size: 26px; line-height: 1; padding: 2px 8px; border-radius: 6px; color: var(--muted); }
+  .menu-close:hover { background: var(--hover); }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.4); }
+  body.menu-open { overflow: hidden; }
   main { padding: 14px; }
   .ranking button { grid-template-columns: 130px 1fr 30px; }
 }

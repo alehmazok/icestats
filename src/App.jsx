@@ -64,7 +64,28 @@ export default function App() {
     document.title = titlePlayer ? `${titlePlayer.name} · IceStats` : t.title;
   }, [titlePlayer, t]);
 
-  const selectTeam = (abbrev) => navigate({ team: abbrev === ALL ? null : abbrev, country: null, player: null });
+  // On a phone the team list is a drawer behind a menu button; on wider screens it is always shown.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('menu-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('menu-open');
+    };
+  }, [menuOpen]);
+
+  const selectTeam = (abbrev) => {
+    navigate({ team: abbrev === ALL ? null : abbrev, country: null, player: null });
+    closeMenu();
+  };
+  const pickPlayer = (id) => {
+    setPlayerId(id);
+    closeMenu();
+  };
 
   if (error) return <div className="status">{t.loadError(error)}</div>;
   if (!data) return <div className="status">{t.loading}</div>;
@@ -76,10 +97,25 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="teams">
+      <header className="mobile-bar">
+        <button
+          className="menu-button"
+          aria-label={t.openMenu}
+          aria-expanded={menuOpen}
+          aria-controls="team-menu"
+          onClick={() => setMenuOpen(true)}
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
+        <strong>IceStats</strong>
+        <span className="mobile-bar-team">{careerPlayer ? careerPlayer.name : current ? current.name : t.wholeLeague}</span>
+      </header>
+      {menuOpen && <div className="backdrop" onClick={closeMenu} />}
+      <aside id="team-menu" className={`teams${menuOpen ? ' open' : ''}`}>
+        <button className="menu-close" aria-label={t.closeMenu} onClick={closeMenu}>×</button>
         <h1>IceStats</h1>
         <p className="sub">{t.subtitle}</p>
-        <PlayerSearch players={allPlayers} onPick={setPlayerId} t={t} />
+        <PlayerSearch players={allPlayers} onPick={pickPlayer} t={t} />
         <button className={`team${team === ALL ? ' active' : ''}`} onClick={() => selectTeam(ALL)}>
           <span className="logo all">{t.nhl}</span> {t.wholeLeague}
         </button>
