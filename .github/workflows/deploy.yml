@@ -26,6 +26,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - name: Fetch rosters from api-web.nhle.com
         run: npm run fetch-data
       - run: npm run build
