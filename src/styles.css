@@ -135,7 +135,7 @@ button.player { background: none; text-align: left; font: inherit; }
 button.player:hover { background: var(--hover); border-color: var(--accent); }
 
 /* career map */
-.career .back { padding: 0; margin-bottom: 4px; font-size: 13px; }
+.career .back { display: block; padding: 0; margin-bottom: 4px; font-size: 13px; }
 .land { fill: var(--map-empty); stroke: var(--border-map); stroke-width: .6; }
 .route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; opacity: .85; }
 .route-arrow { fill: var(--accent); }
@@ -146,8 +146,20 @@ button.player:hover { background: var(--hover); border-color: var(--accent); }
 .size-legend text { font-size: 11px; fill: var(--muted); text-anchor: middle; }
 .stop-num { text-anchor: middle; font-size: 11px; font-weight: 700; fill: #fff; pointer-events: none; }
 .stop-label { font-size: 12px; fill: var(--text); paint-order: stroke; stroke: var(--sphere); stroke-width: 3px; pointer-events: none; }
-.callout { position: absolute; transform: translate(-50%, calc(-100% - 18px)); pointer-events: none; background: var(--tooltip-bg); color: var(--tooltip-text); padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-.callout[data-below] { transform: translate(-50%, 18px); }
+.callout { position: absolute; pointer-events: none; background: var(--tooltip-bg); color: var(--tooltip-text); padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.callout[data-below] { --ty: 18px; }
+.callout { --tx: -50%; --ty: calc(-100% - 18px); transform: translate(var(--tx), var(--ty)); }
+.callout[data-align='left'] { --tx: -24px; }
+.callout[data-align='right'] { --tx: calc(-100% + 24px); }
+.career-head { justify-content: flex-start; align-items: center; flex-wrap: nowrap; }
+.avatar.large { width: 84px; height: 84px; font-size: 24px; border: 2px solid var(--line); }
+.table-scroll { overflow-x: auto; }
+@media (max-width: 760px) {
+  .avatar.large { width: 64px; height: 64px; font-size: 20px; }
+  /* on a phone the map is small, so the callout sits under it instead of covering cities */
+  .callout, .callout[data-below], .callout[data-align] { position: static; transform: none; margin: 0 8px 8px; white-space: normal; }
+  .statline { gap: 8px; }
+}
 .callout .muted { color: inherit; opacity: .7; }
 .statline { display: flex; gap: 12px; margin: 4px 0 0; }
 .statline div { display: flex; flex-direction: column; align-items: center; }
@@ -158,3 +170,12 @@ button.player:hover { background: var(--hover); border-color: var(--accent); }
 .career-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .career-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .career-table tr.active td { background: var(--active); }
+
+/* team logos on the career map */
+.stop circle.with-logo { fill: var(--surface); fill-opacity: 1; stroke: var(--seq-3); stroke-width: 2; }
+.stop.active circle.with-logo { stroke: var(--text); stroke-width: 2.5; }
+.stop image { pointer-events: none; }
+.stop circle.stop-badge { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; pointer-events: none; }
+.stop-num.small { font-size: 9px; fill: var(--surface); }
+.callout-team { display: flex; align-items: center; gap: 6px; }
+.callout-team img { width: 24px; height: 24px; object-fit: contain; }

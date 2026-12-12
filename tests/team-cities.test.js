@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { teamCity, careerPlaces, gaa, savePct, seasonRange } from '../src/teamCities.js';
+import { teamCity, careerPlaces, gaa, savePct, seasonRange, logoUrl, LOGO_CODES } from '../src/teamCities.js';
 import { teamsWord } from '../src/format.js';
 
 const stint = (team, from, gp, extra = {}) => ({ team, from, to: from, gp, g: 1, a: 1, pts: 2, pm: 0, pim: 0, ...extra });
@@ -13,6 +13,14 @@ describe('teamCity', () => {
     expect(teamCity('Phoenix Coyotes').key).toBe(teamCity('Arizona Coyotes').key);
     expect(teamCity('Utah Hockey Club').key).toBe(teamCity('Utah Mammoth').key);
     expect(teamCity('Springfield Isotopes')).toBeNull();
+  });
+
+  it('gives each team name the logo of its era', () => {
+    expect(teamCity('Atlanta Thrashers').logo).toBe('ATL');
+    expect(teamCity('Phoenix Coyotes').logo).toBe('PHX');
+    expect(teamCity('Arizona Coyotes').logo).toBe('ARI');
+    expect(LOGO_CODES).toContain('HFD');
+    expect(logoUrl('EDM', true)).toBe('https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg');
   });
 
   it('places every city inside North America', () => {
@@ -40,7 +48,7 @@ describe('careerPlaces', () => {
       ['ARI', 1, 90, 3],
       ['BOS', 2, 20, 1],
     ]);
-    expect(places[0].team).toBe('Arizona Coyotes');
+    expect(places[0]).toMatchObject({ team: 'Arizona Coyotes', logo: 'ARI' });
     expect(places[0].totals.from).toBeUndefined();
     expect(unknown.map((s) => s.team)).toEqual(['Springfield Isotopes']);
   });

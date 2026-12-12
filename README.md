@@ -10,7 +10,7 @@ Live site: https://alehmazok.github.io/icestats/
 - Whole-league view or any single team, with teams grouped by division.
 - Includes everyone who played for or was on the team's roster this season, including players sent down to the AHL or traded. A "Current roster only" toggle limits the view to today's roster.
 - Player cards show the headshot, number, position, birthplace and games played this season.
-- Career map: click a player card, or find a player with the search box, to see their NHL career on a map of North America. Each team's city is a circle sized by games played for that team, arrows connect the cities in the order the player moved, and a callout shows the stats with that team (G / A / P / +/− for skaters, W / GAA / SV% / SO for goalies). A table below lists every stint.
+- Career map: click a player card, or find a player with the search box, to see their NHL career on a map of North America, with their headshot. Each team's city is a circle with the team's logo (of that era, e.g. the Atlanta Thrashers), sized by games played for that team, arrows connect the cities in the order the player moved, and a callout shows the stats with that team (G / A / P / +/− for skaters, W / GAA / SV% / SO for goalies). A table below lists every stint.
 - UI in English and Russian. The default comes from the browser language (Russian for `ru`/`be`/`uk`, English otherwise), and the RU / EN switch remembers the choice. Strings live in `src/i18n.js`.
 - Light, dark and auto (system) themes.
 

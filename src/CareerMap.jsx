@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { geoConicConformal, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
-import { careerPlaces, teamCity, gaa, savePct, seasonRange } from './teamCities.js';
+import Avatar from './Avatar.jsx';
+import { careerPlaces, teamCity, logoUrl, gaa, savePct, seasonRange } from './teamCities.js';
 
 const WIDTH = 960;
 const HEIGHT = 560;
@@ -46,6 +47,9 @@ function arc([x1, y1], r1, [x2, y2], r2) {
   return `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`;
 }
 
+// Keep callouts inside the map: near an edge they open toward the middle.
+const alignFor = (x) => (x < WIDTH * 0.3 ? 'left' : x > WIDTH * 0.7 ? 'right' : undefined);
+
 const fmtPm = (v) => (v > 0 ? `+${v}` : v);
 const fmtSv = (v) => (v == null ? '—' : v.toFixed(3).replace(/^0/, ''));
 const STATS = {
@@ -66,12 +70,15 @@ export function StatLine({ totals, goalie, t }) {
   );
 }
 
-export default function CareerMap({ player, stints, lang, t, onBack }) {
+export default function CareerMap({ player, stints, lang, t, dark = false, onBack }) {
   const { projection, shapes } = useProjection();
   const { places, route, unknown } = useMemo(() => careerPlaces(stints), [stints]);
   const goalie = player.position === 'G';
   const stats = STATS[goalie ? 'goalie' : 'skater'];
   const [active, setActive] = useState(null);
+  const [noLogo, setNoLogo] = useState({}); // logo codes that failed to load: show the number instead
+  const hasLogo = (p) => p.logo && !noLogo[p.logo];
+  const logoFailed = (code) => setNoLogo((m) => ({ ...m, [code]: true }));
   const shown = active ?? route.at(-1) ?? null; // the latest team's callout is open by default
 
   const xy = useMemo(() => Object.fromEntries(places.map((p) => [p.key, projection(p.lonlat)])), [places, projection]);
@@ -82,9 +89,10 @@ export default function CareerMap({ player, stints, lang, t, onBack }) {
 
   return (
     <section className="career">
-      <header className="title">
+      <button className="link back" onClick={onBack}>{t.back}</button>
+      <header className="title career-head">
+        <Avatar player={player} className="large" />
         <div>
-          <button className="link back" onClick={onBack}>{t.back}</button>
           <h2>{player.name}</h2>
           <p>
             {t.careerTitle}
@@ -123,9 +131,25 @@ export default function CareerMap({ player, stints, lang, t, onBack }) {
                     onFocus={() => setActive(p.key)}
                     onClick={() => setActive(p.key)}
                   >
-                    <circle cx={x} cy={y} r={r} />
-                    <text x={x} y={y} dy="0.35em" className="stop-num">{p.order}</text>
-                    <text x={x + r + 4} y={y} dy="0.35em" className="stop-label">{p[lang] ?? p.en}</text>
+                    <circle cx={x} cy={y} r={r} className={hasLogo(p) ? 'with-logo' : undefined} />
+                    {hasLogo(p) ? (
+                      <>
+                        {/* the logo is never smaller than 18 px, even for a few games */}
+                        <image
+                          href={logoUrl(p.logo, dark)}
+                          x={x - Math.max(r * 1.45, 18) / 2}
+                          y={y - Math.max(r * 1.45, 18) / 2}
+                          width={Math.max(r * 1.45, 18)}
+                          height={Math.max(r * 1.45, 18)}
+                          onError={() => logoFailed(p.logo)}
+                        />
+                        <circle cx={x + r * 0.72} cy={y - r * 0.72} r={7} className="stop-badge" />
+                        <text x={x + r * 0.72} y={y - r * 0.72} dy="0.35em" className="stop-num small">{p.order}</text>
+                      </>
+                    ) : (
+                      <text x={x} y={y} dy="0.35em" className="stop-num">{p.order}</text>
+                    )}
+                    <text x={x + Math.max(r, 9) + 4} y={y} dy="0.35em" className="stop-label">{p[lang] ?? p.en}</text>
                   </g>
                 );
               })}
@@ -146,8 +170,12 @@ export default function CareerMap({ player, stints, lang, t, onBack }) {
                 className="callout"
                 style={{ left: `${(xy[callout.key][0] / WIDTH) * 100}%`, top: `${(xy[callout.key][1] / HEIGHT) * 100}%` }}
                 data-below={xy[callout.key][1] < HEIGHT * 0.35 ? '' : undefined}
+                data-align={alignFor(xy[callout.key][0])}
               >
-                <strong>{callout.order}. {callout.team}</strong>
+                <strong className="callout-team">
+                  {hasLogo(callout) && <img src={logoUrl(callout.logo, !dark)} alt="" />}
+                  {callout.order}. {callout.team}
+                </strong>
                 <span className="muted">{callout.stints.map((s) => seasonRange(s.from, s.to)).join(', ')}</span>
                 <StatLine totals={callout.totals} goalie={goalie} t={t} />
               </div>
@@ -156,29 +184,31 @@ export default function CareerMap({ player, stints, lang, t, onBack }) {
           <p className="legend">{t.sizeLegend}</p>
 
           <section className="details">
-            <table className="career-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{t.team}</th>
-                  <th>{t.seasons}</th>
-                  {Object.keys(stats).map((k) => <th key={k} className="num">{t.stats[k]}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {stints.map((s, i) => {
-                  const key = teamCity(s.team)?.key;
-                  return (
-                  <tr key={i} className={key && key === shown ? 'active' : undefined} onMouseEnter={() => key && setActive(key)}>
-                    <td>{key ? byKey[key].order : '—'}</td>
-                    <td>{s.team}</td>
-                    <td>{seasonRange(s.from, s.to)}</td>
-                    {Object.entries(stats).map(([k, value]) => <td key={k} className="num">{value(s)}</td>)}
+            <div className="table-scroll">
+              <table className="career-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{t.team}</th>
+                    <th>{t.seasons}</th>
+                    {Object.keys(stats).map((k) => <th key={k} className="num">{t.stats[k]}</th>)}
                   </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {stints.map((s, i) => {
+                    const key = teamCity(s.team)?.key;
+                    return (
+                    <tr key={i} className={key && key === shown ? 'active' : undefined} onMouseEnter={() => key && setActive(key)}>
+                      <td>{key ? byKey[key].order : '—'}</td>
+                      <td>{s.team}</td>
+                      <td>{seasonRange(s.from, s.to)}</td>
+                      {Object.entries(stats).map(([k, value]) => <td key={k} className="num">{value(s)}</td>)}
+                    </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
             {unknown.length > 0 && <p className="muted">{t.unknownTeams}</p>}
           </section>
         </>
