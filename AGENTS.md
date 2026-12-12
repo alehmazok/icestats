@@ -27,7 +27,7 @@ Before opening a PR, `npm test` and `npm run build` must pass.
 - `scripts/fetch-data.mjs`: thin CLI wrapper that calls `buildDataset` with a real `fetch` and writes `public/data/nhl.json`.
 - `src/App.jsx`: app shell, team list, filters, country ranking, player cards. Loads `${import.meta.env.BASE_URL}data/nhl.json`.
 - `src/WorldMap.jsx`: SVG choropleth and region presets (`REGIONS`).
-- `src/CareerMap.jsx`: a player's NHL career on a North America map (circles by games, route, callouts, stint table). `src/teamCities.js`: team name → city coordinates and logo code, including relocated and historic teams. `src/Avatar.jsx`: headshot with initials fallback.
+- `src/CareerMap.jsx`: a player's NHL career on a North America map (circles by games, route, callouts, stint table). `src/teamCities.js`: team name → city coordinates and logo code, including relocated and historic teams. `src/Avatar.jsx`: headshot with initials fallback. `src/spread.js`: nudges overlapping city circles apart (e.g. Anaheim and Los Angeles).
 - `src/route.js`: the selected team, country and player in the URL hash (`useRoute`, `parseRoute`, `formatRoute`). Hash, not path, because GitHub Pages has no SPA fallback.
 - `src/i18n.js`: all UI strings (`STRINGS.ru`, `STRINGS.en`), language detection, `useLang` hook.
 - `src/format.js`: Russian plural forms. `src/countries.js`: ISO alpha-3 / numeric codes, localized country names, flags. `src/scale.js`: color scale. `src/theme.js`: auto/light/dark theme hook.

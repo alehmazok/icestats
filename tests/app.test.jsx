@@ -276,7 +276,35 @@ describe('App', () => {
     expect(screen.queryByText('Mitch Marner')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.players .player')).toHaveLength(2);
   });
+
+  it('shows team logos in the career table and pulls apart nearby cities', async () => {
+    const data = structuredClone(DATA);
+    data.careers[5] = [
+      stint('Anaheim Ducks', 20052006, 20182019, 988),
+      stint('Los Angeles Kings', 20252026, 20252026, 50),
+      stint('Tampa Bay Lightning', 20252026, 20252026, 22),
+      stint('Los Angeles Kings', 20262027, 20262027, 24),
+    ];
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => data });
+    window.history.replaceState(null, '', '/#player=5');
+    render(<App />);
+    await screen.findByRole('heading', { level: 2, name: 'William Nylander' });
+
+    const logos = [...document.querySelectorAll('.career-table .team-cell img')].map((img) => img.getAttribute('src'));
+    expect(logos).toEqual(['ANA', 'LAK', 'TBL', 'LAK'].map((c) => `https://assets.nhle.com/logos/nhl/svg/${c}_light.svg`));
+    // a broken logo leaves an empty slot so names stay aligned
+    fireEvent.error(document.querySelector('.career-table .team-cell img'));
+    expect(document.querySelectorAll('.career-table .team-cell img')).toHaveLength(3);
+
+    // Anaheim and Los Angeles are a few pixels apart: the circles must not overlap
+    const circle = (label) => screen.getByRole('button', { name: new RegExp(label) }).querySelector('circle:not(.city-dot)');
+    const [a, b] = [circle('Anaheim'), circle('Los Angeles')].map((c) => ['cx', 'cy', 'r'].map((k) => Number(c.getAttribute(k))));
+    expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThanOrEqual(a[2] + b[2]);
+    // a moved circle keeps a dot at the real city
+    expect(document.querySelectorAll('.city-dot').length).toBeGreaterThan(0);
+  });
 });
+
 
 describe('mergeTraded', () => {
   it('merges a player listed by several teams', () => {
