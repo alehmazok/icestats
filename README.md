@@ -26,7 +26,7 @@ For each team the script merges these sources:
 - `/v1/club-stats/{TEAM}/{SEASON}/2`: everyone who has played a regular-season game for the team, with games played.
 - `/v1/player/{ID}/landing`: the birthplace of players missing from the roster lists, such as traded players, and every player's career (`seasonTotals`, NHL regular season only). Careers are stored in `careers` keyed by player id, as stints of consecutive seasons with one team.
 
-Career stats name teams as they were called at the time (for example "Atlanta Thrashers"). `src/teamCities.js` maps these names to arena coordinates, including relocated and renamed franchises. The PR check prints any team name that has no city yet.
+Career stats name teams as they were called at the time (for example "Atlanta Thrashers"). `src/teamCities.js` maps these names to arena coordinates and logo files on `assets.nhle.com`, including relocated and renamed franchises (former names use the NHL's era-specific logo files, such as `ATL_19992000-20102011`). The PR check prints any team name that has no city yet.
 
 The data logic lives in `scripts/nhl-data.mjs`. The script refuses to write the file if fewer than 30 teams were fetched.
 
