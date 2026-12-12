@@ -10,6 +10,7 @@ Live site: https://alehmazok.github.io/icestats/
 - Whole-league view or any single team, with teams grouped by division.
 - Includes everyone who played for or was on the team's roster this season, including players sent down to the AHL or traded. A "Current roster only" toggle limits the view to today's roster.
 - Player cards show the headshot, number, position, birthplace and games played this season.
+- Career map: click a player card, or find a player with the search box, to see their NHL career on a map of North America. Each team's city is a circle sized by games played for that team, arrows connect the cities in the order the player moved, and a callout shows the stats with that team (G / A / P / +/− for skaters, W / GAA / SV% / SO for goalies). A table below lists every stint.
 - UI in English and Russian. The default comes from the browser language (Russian for `ru`/`be`/`uk`, English otherwise), and the RU / EN switch remembers the choice. Strings live in `src/i18n.js`.
 - Light, dark and auto (system) themes.
 
@@ -23,7 +24,9 @@ For each team the script merges these sources:
 - `/v1/roster/{TEAM}/current`: the current roster.
 - `/v1/roster/{TEAM}/{SEASON}`: the season roster, which keeps players sent down to the AHL.
 - `/v1/club-stats/{TEAM}/{SEASON}/2`: everyone who has played a regular-season game for the team, with games played.
-- `/v1/player/{ID}/landing`: the birthplace of players missing from the roster lists, such as traded players.
+- `/v1/player/{ID}/landing`: the birthplace of players missing from the roster lists, such as traded players, and every player's career (`seasonTotals`, NHL regular season only). Careers are stored in `careers` keyed by player id, as stints of consecutive seasons with one team.
+
+Career stats name teams as they were called at the time (for example "Atlanta Thrashers"). `src/teamCities.js` maps these names to arena coordinates, including relocated and renamed franchises. The PR check prints any team name that has no city yet.
 
 The data logic lives in `scripts/nhl-data.mjs`. The script refuses to write the file if fewer than 30 teams were fetched.
 

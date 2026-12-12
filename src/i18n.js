@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { plural, gamesWord, countriesWord } from './format.js';
+import { plural, gamesWord, countriesWord, teamsWord } from './format.js';
 
 const en = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -31,6 +31,20 @@ export const STRINGS = {
     notCurrent: 'не в текущем составе',
     positions: { C: 'Ц', L: 'ЛН', R: 'ПН', D: 'З', G: 'В' },
     dateLocale: 'ru-RU',
+    search: 'Найти игрока…',
+    openCareer: (name) => `${name}: карьера на карте`,
+    back: '← назад',
+    careerTitle: 'Карьера в НХЛ по командам',
+    careerSummary: (games, teams) => `${games} ${gamesWord(games)} за ${teams} ${teamsWord(teams)}`,
+    careerMapLabel: (name) => `Карта Северной Америки: команды, за которые играл ${name}`,
+    games: (n) => `${n} ${gamesWord(n)}`,
+    noNhlGames: 'Пока не сыграл ни одного матча регулярного чемпионата НХЛ.',
+    noCareer: 'Данных о карьере пока нет.',
+    sizeLegend: 'Размер круга — число матчей за команду, стрелки — порядок переходов. Наведите на город, чтобы увидеть статистику.',
+    team: 'Команда',
+    seasons: 'Сезоны',
+    stats: { gp: 'И', g: 'Г', a: 'П', pts: 'О', pm: '+/−', w: 'В', gaa: 'КН', svp: '%ОБ', so: 'Сух' },
+    unknownTeams: 'Некоторые команды не удалось показать на карте.',
   },
   en: {
     title: 'IceStats: where NHL players come from',
@@ -59,6 +73,20 @@ export const STRINGS = {
     notCurrent: 'not on current roster',
     positions: { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' },
     dateLocale: 'en-US',
+    search: 'Find a player…',
+    openCareer: (name) => `${name}: career on the map`,
+    back: '← back',
+    careerTitle: 'NHL career by team',
+    careerSummary: (games, teams) => `${en(games, 'game', 'games')} for ${en(teams, 'team', 'teams')}`,
+    careerMapLabel: (name) => `North America map: teams ${name} played for`,
+    games: (n) => en(n, 'game', 'games'),
+    noNhlGames: 'Has not played an NHL regular-season game yet.',
+    noCareer: 'No career data yet.',
+    sizeLegend: 'Circle size is games played for the team; arrows show the order of moves. Hover a city to see the stats.',
+    team: 'Team',
+    seasons: 'Seasons',
+    stats: { gp: 'GP', g: 'G', a: 'A', pts: 'P', pm: '+/−', w: 'W', gaa: 'GAA', svp: 'SV%', so: 'SO' },
+    unknownTeams: 'Some teams could not be placed on the map.',
   },
 };
 

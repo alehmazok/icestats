@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import WorldMap, { REGIONS } from './WorldMap.jsx';
+import CareerMap from './CareerMap.jsx';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
@@ -14,6 +15,7 @@ export default function App() {
   const [country, setCountry] = useState(null);
   const [region, setRegion] = useState('world');
   const [onlyCurrent, setOnlyCurrent] = useState(false);
+  const [playerId, setPlayerId] = useState(null);
   const theme = useTheme();
   const { lang, setLang, t } = useLang();
   // NHL serves a dark-background variant of every logo.
@@ -44,9 +46,17 @@ export default function App() {
   const max = ranking[0]?.[1] ?? 0;
   const { color, bins } = useMemo(() => makeScale(max), [max]);
 
+  // Every player once, for search and the career view.
+  const allPlayers = useMemo(() => {
+    const byId = new Map();
+    for (const tm of data?.teams ?? []) for (const p of tm.players) if (!byId.has(p.id)) byId.set(p.id, p);
+    return [...byId.values()];
+  }, [data]);
+
   const selectTeam = (abbrev) => {
     setTeam(abbrev);
     setCountry(null);
+    setPlayerId(null);
   };
 
   if (error) return <div className="status">{t.loadError(error)}</div>;
@@ -55,12 +65,14 @@ export default function App() {
   const current = team === ALL ? null : data.teams.find((t) => t.abbrev === team);
   const countryPlayers = country ? players.filter((p) => p.country === country) : [];
   const divisions = groupBy(data.teams, (tm) => tm.division ?? t.nhl);
+  const careerPlayer = playerId != null ? allPlayers.find((p) => p.id === playerId) : null;
 
   return (
     <div className="app">
       <aside className="teams">
         <h1>IceStats</h1>
         <p className="sub">{t.subtitle}</p>
+        <PlayerSearch players={allPlayers} onPick={setPlayerId} t={t} />
         <button className={`team${team === ALL ? ' active' : ''}`} onClick={() => selectTeam(ALL)}>
           <span className="logo all">{t.nhl}</span> {t.wholeLeague}
         </button>
@@ -94,93 +106,140 @@ export default function App() {
       </aside>
 
       <main>
-        <header className="title">
-          <div>
-            <h2>{current ? current.name : t.wholeLeague}</h2>
-            <p>
-              {t.summary(players.length, ranking.length)}
-              {data.season && ` · ${t.season(`${data.season.slice(0, 4)}–${data.season.slice(6)}`)}`}
-            </p>
-            <label className="toggle">
-              <input type="checkbox" checked={onlyCurrent} onChange={(e) => { setOnlyCurrent(e.target.checked); setCountry(null); }} />
-              {t.onlyCurrent}
-            </label>
-          </div>
-          <div className="segmented">
-            {Object.keys(REGIONS).map((key) => (
-              <button key={key} className={region === key ? 'active' : ''} onClick={() => setRegion(key)}>
-                {t.regions[key]}
-              </button>
+        {careerPlayer ? (
+          <CareerMap
+            key={careerPlayer.id}
+            player={careerPlayer}
+            stints={data.careers ? data.careers[careerPlayer.id] ?? [] : null}
+            lang={lang}
+            t={t}
+            onBack={() => setPlayerId(null)}
+          />
+        ) : (
+          <>
+          <header className="title">
+            <div>
+              <h2>{current ? current.name : t.wholeLeague}</h2>
+              <p>
+                {t.summary(players.length, ranking.length)}
+                {data.season && ` · ${t.season(`${data.season.slice(0, 4)}–${data.season.slice(6)}`)}`}
+              </p>
+              <label className="toggle">
+                <input type="checkbox" checked={onlyCurrent} onChange={(e) => { setOnlyCurrent(e.target.checked); setCountry(null); }} />
+                {t.onlyCurrent}
+              </label>
+            </div>
+            <div className="segmented">
+              {Object.keys(REGIONS).map((key) => (
+                <button key={key} className={region === key ? 'active' : ''} onClick={() => setRegion(key)}>
+                  {t.regions[key]}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} lang={lang} t={t} />
+
+          <div className="legend" aria-label={t.legendLabel}>
+            <span>{t.legend}</span>
+            {bins.map((b) => (
+              <span key={b.from} className="legend-item">
+                <i style={{ background: b.color }} /> {b.from === b.to ? b.from : `${b.from}–${b.to}`}
+              </span>
             ))}
           </div>
-        </header>
 
-        <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} lang={lang} t={t} />
-
-        <div className="legend" aria-label={t.legendLabel}>
-          <span>{t.legend}</span>
-          {bins.map((b) => (
-            <span key={b.from} className="legend-item">
-              <i style={{ background: b.color }} /> {b.from === b.to ? b.from : `${b.from}–${b.to}`}
-            </span>
-          ))}
-        </div>
-
-        <section className="details">
-          {country ? (
-            <>
-              <div className="details-head">
-                <h3>
-                  {flag(country)} {countryName(country, lang)} · {t.players(countryPlayers.length)}
-                </h3>
-                <button className="link" onClick={() => setCountry(null)}>{t.allCountries}</button>
-              </div>
-              <div className="players">
-                {countryPlayers.map((p) => (
-                  <div key={p.id} className="player">
-                    <Avatar player={p} />
-                    <div>
-                      <strong>{p.name}</strong>
-                      <span>
-                        {p.number != null && `#${p.number} · `}
-                        {t.positions[p.position] ?? p.position}
-                        {team === ALL && ` · ${p.team}`}
-                      </span>
-                      <span className="muted">{[p.city, p.region].filter(Boolean).join(', ')}</span>
-                      {(p.gamesPlayed > 0 || p.current === false) && (
-                        <span className="muted">
-                          {p.gamesPlayed > 0 && t.gamesInSeason(p.gamesPlayed)}
-                          {p.gamesPlayed > 0 && p.current === false && ' · '}
-                          {p.current === false && <em>{t.notCurrent}</em>}
+          <section className="details">
+            {country ? (
+              <>
+                <div className="details-head">
+                  <h3>
+                    {flag(country)} {countryName(country, lang)} · {t.players(countryPlayers.length)}
+                  </h3>
+                  <button className="link" onClick={() => setCountry(null)}>{t.allCountries}</button>
+                </div>
+                <div className="players">
+                  {countryPlayers.map((p) => (
+                    <button key={p.id} className="player" onClick={() => setPlayerId(p.id)} title={t.openCareer(p.name)}>
+                      <Avatar player={p} />
+                      <div>
+                        <strong>{p.name}</strong>
+                        <span>
+                          {p.number != null && `#${p.number} · `}
+                          {t.positions[p.position] ?? p.position}
+                          {team === ALL && ` · ${p.team}`}
                         </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <h3>{t.countries}</h3>
-              <p className="muted">{t.hint}</p>
-              <ol className="ranking">
-                {ranking.map(([a3, n]) => (
-                  <li key={a3}>
-                    <button onClick={() => setCountry(a3)}>
-                      <span className="name">{flag(a3)} {countryName(a3, lang)}</span>
-                      <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
-                      <span className="num">{n}</span>
+                        <span className="muted">{[p.city, p.region].filter(Boolean).join(', ')}</span>
+                        {(p.gamesPlayed > 0 || p.current === false) && (
+                          <span className="muted">
+                            {p.gamesPlayed > 0 && t.gamesInSeason(p.gamesPlayed)}
+                            {p.gamesPlayed > 0 && p.current === false && ' · '}
+                            {p.current === false && <em>{t.notCurrent}</em>}
+                          </span>
+                        )}
+                      </div>
                     </button>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <h3>{t.countries}</h3>
+                <p className="muted">{t.hint}</p>
+                <ol className="ranking">
+                  {ranking.map(([a3, n]) => (
+                    <li key={a3}>
+                      <button onClick={() => setCountry(a3)}>
+                        <span className="name">{flag(a3)} {countryName(a3, lang)}</span>
+                        <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
+                        <span className="num">{n}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </section>
+          </>
+        )}
       </main>
     </div>
   );
 }
+
+function PlayerSearch({ players, onPick, t }) {
+  const [query, setQuery] = useState('');
+  const q = fold(query.trim());
+  const matches = q.length < 2 ? [] : players.filter((p) => fold(p.name).includes(q)).slice(0, 8);
+  const pick = (id) => {
+    onPick(id);
+    setQuery('');
+  };
+  return (
+    <div className="search">
+      <input
+        type="search"
+        value={query}
+        placeholder={t.search}
+        aria-label={t.search}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && matches[0] && pick(matches[0].id)}
+      />
+      {matches.length > 0 && (
+        <ul className="search-results">
+          {matches.map((p) => (
+            <li key={p.id}>
+              <button onClick={() => pick(p.id)}>{p.name}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// Case- and accent-insensitive: 'stutzle' finds 'Tim Stützle'.
+const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function hideImg(e) {
   e.currentTarget.style.visibility = 'hidden';

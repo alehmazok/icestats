@@ -28,7 +28,7 @@ export default function WorldMap({ counts, color, selected, onSelect, region, la
     const r = REGIONS[region].bbox;
     projection.fitExtent([[8, 8], [WIDTH - 8, HEIGHT - 8]], r ? bboxFeature(r) : { type: 'Sphere' });
     const path = geoPath(projection);
-    const shapes = land.map((f) => ({ id: f.id, a3: numericToAlpha3(f.id), d: path(f) }));
+    const shapes = land.map((f, i) => ({ id: f.id ?? `x${i}`, a3: numericToAlpha3(f.id), d: path(f) }));
     return { path, shapes };
   }, [region]);
 
