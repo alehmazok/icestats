@@ -10,8 +10,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -25,13 +25,5 @@ jobs:
             const all = d.teams.flatMap((t) => t.players);
             const noCountry = all.filter((p) => !p.country).length;
             console.log('::notice::season ' + d.season + ': ' + d.teams.length + ' teams, ' + all.length + ' players, ' + all.filter((p) => !p.current).length + ' not on current roster, ' + noCountry + ' without birth country');
-          "
-      - name: Spot check (temporary)
-        run: |
-          node -e "
-            const d = require('./public/data/nhl.json');
-            const van = d.teams.find((t) => t.abbrev === 'VAN');
-            const g = van.players.filter((p) => p.position === 'G').map((p) => p.name + ' ' + p.country + ' gp=' + p.gamesPlayed + (p.current ? '' : ' (not current)'));
-            console.log('::notice::VAN goalies: ' + g.join('; '));
           "
       - run: npm run build
