@@ -11,6 +11,7 @@ Live site: https://alehmazok.github.io/icestats/
 - Includes everyone who played for or was on the team's roster this season, including players sent down to the AHL or traded. A "Current roster only" toggle limits the view to today's roster.
 - Player cards show the headshot, number, position, birthplace and games played this season.
 - Career map: click a player card, or find a player with the search box, to see their NHL career on a map of North America, with their headshot. Each team's city is a circle with the team's logo (of that era, e.g. the Atlanta Thrashers), sized by games played for that team, arrows connect the cities in the order the player moved, and a callout shows the stats with that team (G / A / P / +/− for skaters, W / GAA / SV% / SO for goalies). A table below lists every stint.
+- Shareable links: the selected team, country and player are kept in the URL hash (for example `#team=EDM&country=CAN&player=8478402`), so a view survives reloads, can be shared, and the browser back button steps back through it.
 - UI in English and Russian. The default comes from the browser language (Russian for `ru`/`be`/`uk`, English otherwise), and the RU / EN switch remembers the choice. Strings live in `src/i18n.js`.
 - Light, dark and auto (system) themes.
 

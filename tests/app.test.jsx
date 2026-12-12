@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import App from '../src/App.jsx';
 
 const player = (id, name, country, extra = {}) => ({
@@ -209,6 +209,7 @@ describe('App', () => {
     fireEvent.keyDown(screen.getByLabelText('Найти игрока…'), { key: 'Enter' });
     expect(screen.getByText(/Пока не сыграл ни одного матча/)).toBeInTheDocument();
     unmount();
+    window.history.replaceState(null, '', '/'); // the URL would reopen the same player
 
     const { careers, ...old } = DATA;
     fetch.mockResolvedValueOnce({ ok: true, json: async () => structuredClone(old) });
@@ -217,5 +218,39 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'Marner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Mitch Marner' }));
     expect(screen.getByText('Данных о карьере пока нет.')).toBeInTheDocument();
+  });
+
+  it('keeps the view in the URL, so a link opens it again and back works', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /Toronto Maple Leafs/ }));
+    expect(window.location.hash).toBe('#team=TOR');
+    fireEvent.click(within(ranking()).getByText(/США/));
+    expect(window.location.hash).toBe('#team=TOR&country=USA');
+    fireEvent.click(screen.getByText('Auston Matthews'));
+    expect(window.location.hash).toBe('#team=TOR&country=USA&player=4');
+    expect(document.title).toBe('Auston Matthews · IceStats');
+
+    // browser back
+    act(() => {
+      window.history.replaceState(null, '', '#team=TOR&country=USA');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(panelTitle()).toHaveTextContent('США');
+    expect(document.title).toBe('IceStats: откуда игроки НХЛ');
+  });
+
+  it('opens a shared player link on load', async () => {
+    window.history.replaceState(null, '', '/#player=1');
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Elias Pettersson' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('← назад'));
+    expect(window.location.hash).toBe('');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Вся лига');
+  });
+
+  it('falls back to the whole league for an unknown team or player in the link', async () => {
+    window.history.replaceState(null, '', '/#team=XXX&player=999');
+    render(<App />);
+    expect(await screen.findByText('Вся лига', { selector: 'h2' })).toBeInTheDocument();
   });
 });
