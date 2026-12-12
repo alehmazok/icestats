@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { makeScale, EMPTY } from '../src/scale.js';
-import { plural, gamesWord, countriesWord } from '../src/format.js';
 import { alpha3ToNumeric, numericToAlpha3, countryName, flag } from '../src/countries.js';
 
 describe('makeScale', () => {
@@ -29,23 +28,6 @@ describe('makeScale', () => {
   });
 });
 
-describe('Russian plurals', () => {
-  it.each([
-    [1, 'игрок', 'матч', 'страны'],
-    [2, 'игрока', 'матча', 'стран'],
-    [5, 'игроков', 'матчей', 'стран'],
-    [11, 'игроков', 'матчей', 'стран'],
-    [12, 'игроков', 'матчей', 'стран'],
-    [21, 'игрок', 'матч', 'страны'],
-    [22, 'игрока', 'матча', 'стран'],
-    [111, 'игроков', 'матчей', 'стран'],
-  ])('%i', (n, p, g, c) => {
-    expect(plural(n)).toBe(p);
-    expect(gamesWord(n)).toBe(g);
-    expect(countriesWord(n)).toBe(c);
-  });
-});
-
 describe('countries', () => {
   it('maps NHL alpha-3 codes to world-atlas numeric ids and back', () => {
     expect(alpha3ToNumeric('CZE')).toBe('203');
@@ -54,9 +36,10 @@ describe('countries', () => {
     expect(alpha3ToNumeric('XXX')).toBeNull();
   });
 
-  it('gives short Russian names and flags', () => {
-    expect(countryName('USA')).toBe('США');
-    expect(countryName('SWE')).toBe('Швеция');
+  it('gives short English names and flags', () => {
+    expect(countryName('USA')).toBe('USA');
+    expect(countryName('SWE')).toBe('Sweden');
+    expect(countryName('CZE')).toBe('Czechia');
     expect(countryName('XXX')).toBe('XXX');
     expect(flag('CAN')).toBe('🇨🇦');
     expect(flag('XXX')).toBe('');

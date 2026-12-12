@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
-import { useLang, LANGS } from './i18n.js';
+import { t } from './i18n.js';
 import { useRoute } from './route.js';
 
 const ALL = 'ALL';
@@ -23,7 +23,6 @@ export default function App() {
   const setCountry = (a3) => navigate({ country: a3 });
   const setPlayerId = (id) => navigate({ player: id });
   const theme = useTheme();
-  const { lang, setLang, t } = useLang();
   // NHL serves a dark-background variant of every logo.
   const logo = (url) => (theme.resolved === 'dark' ? url?.replace('_light.svg', '_dark.svg') : url);
 
@@ -62,7 +61,7 @@ export default function App() {
   const titlePlayer = playerId != null ? allPlayers.find((p) => p.id === playerId) : null;
   useEffect(() => {
     document.title = titlePlayer ? `${titlePlayer.name} · IceStats` : t.title;
-  }, [titlePlayer, t]);
+  }, [titlePlayer]);
 
   // On a phone the team list is a drawer behind a menu button; on wider screens it is always shown.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -115,7 +114,7 @@ export default function App() {
         <button className="menu-close" aria-label={t.closeMenu} onClick={closeMenu}>×</button>
         <h1>IceStats</h1>
         <p className="sub">{t.subtitle}</p>
-        <PlayerSearch players={allPlayers} onPick={pickPlayer} t={t} />
+        <PlayerSearch players={allPlayers} onPick={pickPlayer} />
         <button className={`team${team === ALL ? ' active' : ''}`} onClick={() => selectTeam(ALL)}>
           <span className="logo all">{t.nhl}</span> {t.wholeLeague}
         </button>
@@ -132,13 +131,6 @@ export default function App() {
         <p className="updated">
           {t.dataSource}: NHL API, {new Date(data.updatedAt).toLocaleDateString(t.dateLocale)}
         </p>
-        <div className="segmented theme-switch" aria-label={t.languageLabel}>
-          {Object.entries(LANGS).map(([key, label]) => (
-            <button key={key} className={lang === key ? 'active' : ''} onClick={() => setLang(key)} lang={key}>
-              {label}
-            </button>
-          ))}
-        </div>
         <div className="segmented theme-switch" aria-label={t.themeLabel}>
           {Object.entries(t.themes).map(([key, label]) => (
             <button key={key} className={theme.mode === key ? 'active' : ''} onClick={() => theme.setMode(key)}>
@@ -154,8 +146,6 @@ export default function App() {
             key={careerPlayer.id}
             player={careerPlayer}
             stints={data.careers ? data.careers[careerPlayer.id] ?? [] : null}
-            lang={lang}
-            t={t}
             dark={theme.resolved === 'dark'}
             onBack={() => setPlayerId(null)}
           />
@@ -182,7 +172,7 @@ export default function App() {
             </div>
           </header>
 
-          <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} lang={lang} t={t} />
+          <WorldMap counts={counts} color={color} selected={country} onSelect={setCountry} region={region} />
 
           <div className="legend" aria-label={t.legendLabel}>
             <span>{t.legend}</span>
@@ -198,7 +188,7 @@ export default function App() {
               <>
                 <div className="details-head">
                   <h3>
-                    {flag(country)} {countryName(country, lang)} · {t.players(countryPlayers.length)}
+                    {flag(country)} {countryName(country)} · {t.players(countryPlayers.length)}
                   </h3>
                   <button className="link" onClick={() => setCountry(null)}>{t.allCountries}</button>
                 </div>
@@ -234,7 +224,7 @@ export default function App() {
                   {ranking.map(([a3, n]) => (
                     <li key={a3}>
                       <button onClick={() => setCountry(a3)}>
-                        <span className="name">{flag(a3)} {countryName(a3, lang)}</span>
+                        <span className="name">{flag(a3)} {countryName(a3)}</span>
                         <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
                         <span className="num">{n}</span>
                       </button>
@@ -251,7 +241,7 @@ export default function App() {
   );
 }
 
-function PlayerSearch({ players, onPick, t }) {
+function PlayerSearch({ players, onPick }) {
   const [query, setQuery] = useState('');
   const q = fold(query.trim());
   const matches = q.length < 2 ? [] : players.filter((p) => fold(p.name).includes(q)).slice(0, 8);
