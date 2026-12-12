@@ -20,11 +20,5 @@ jobs:
       - name: Fetch rosters from api-web.nhle.com
         run: npm run fetch-data
       - name: Data summary
-        run: |
-          node -e "
-            const d = require('./public/data/nhl.json');
-            const all = d.teams.flatMap((t) => t.players);
-            const noCountry = all.filter((p) => !p.country).length;
-            console.log('::notice::season ' + d.season + ': ' + d.teams.length + ' teams, ' + all.length + ' players, ' + all.filter((p) => !p.current).length + ' not on current roster, ' + noCountry + ' without birth country');
-          "
+        run: node scripts/data-summary.mjs
       - run: npm run build

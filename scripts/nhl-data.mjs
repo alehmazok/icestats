@@ -113,6 +113,70 @@ export async function teamPlayers(getJson, abbrev, season, landingCache = new Ma
   }));
 }
 
+// NHL regular-season career from a player landing page, as chronological stints:
+// consecutive seasons with the same team are merged. Team names are the API's English
+// names of that time (e.g. 'Atlanta Thrashers'), mapped to cities in src/teamCities.js.
+// Goalies also get wins, losses, shutouts, goals/shots against and minutes (for GAA / SV%).
+export function careerFromLanding(landing) {
+  const rows = (landing?.seasonTotals ?? [])
+    .filter((s) => s.leagueAbbrev === 'NHL' && s.gameTypeId === 2)
+    .sort((a, b) => a.season - b.season || (a.sequence ?? 0) - (b.sequence ?? 0));
+  const stints = [];
+  for (const s of rows) {
+    const team = text(s.teamName);
+    let stint = stints.at(-1);
+    if (!stint || stint.team !== team) {
+      stint = { team, from: s.season, to: s.season, gp: 0, g: 0, a: 0, pts: 0, pm: 0, pim: 0 };
+      stints.push(stint);
+    }
+    stint.to = s.season;
+    const add = (key, v) => (stint[key] = (stint[key] ?? 0) + (v ?? 0));
+    add('gp', s.gamesPlayed);
+    add('g', s.goals);
+    add('a', s.assists);
+    add('pts', s.points);
+    add('pm', s.plusMinus);
+    add('pim', s.pim);
+    if (s.wins != null || s.savePctg != null) {
+      add('w', s.wins);
+      add('l', s.losses);
+      add('otl', s.otLosses);
+      add('so', s.shutouts);
+      add('ga', s.goalsAgainst);
+      add('sa', s.shotsAgainst);
+      // Minutes played, derived from GAA so the unit of timeOnIce does not matter.
+      const ga = s.goalsAgainst ?? 0;
+      add('min', s.goalsAgainstAvg > 0 ? Math.round((ga * 60) / s.goalsAgainstAvg) : 0);
+    }
+  }
+  return stints;
+}
+
+// Runs fn over items with at most `limit` calls in flight.
+async function pool(items, limit, fn) {
+  const queue = [...items];
+  const worker = async () => {
+    while (queue.length) await fn(queue.shift());
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, worker));
+}
+
+// Careers for all players, keyed by player id. Reuses landing pages already fetched.
+export async function getCareers(getJson, ids, landingCache = new Map(), concurrency = 6) {
+  const careers = {};
+  await pool(ids, concurrency, async (id) => {
+    if (!landingCache.get(id)) {
+      landingCache.set(id, await getJson(`${API}/player/${id}/landing`).catch((err) => {
+        console.warn(`  skipped ${err.message}`);
+        return null;
+      }));
+    }
+    const landing = landingCache.get(id);
+    if (landing) careers[id] = careerFromLanding(landing);
+  });
+  return careers;
+}
+
 // Fetches every team; returns null if too few teams succeeded to publish.
 export async function buildDataset(getJson, { minTeams = 30, now = new Date() } = {}) {
   const season = await getSeason(getJson, now);
@@ -135,5 +199,8 @@ export async function buildDataset(getJson, { minTeams = 30, now = new Date() } 
     return null;
   }
   result.sort((a, b) => a.name.localeCompare(b.name));
-  return { updatedAt: now.toISOString(), season, teams: result };
+  const ids = [...new Set(result.flatMap((t) => t.players.map((p) => p.id)))];
+  const careers = await getCareers(getJson, ids, landingCache);
+  console.log(`Careers: ${Object.keys(careers).length} of ${ids.length} players`);
+  return { updatedAt: now.toISOString(), season, teams: result, careers };
 }

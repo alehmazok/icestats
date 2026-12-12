@@ -11,3 +11,5 @@ export const plural = (n) => pluralForm(n, 'игрок', 'игрока', 'игр
 export const gamesWord = (n) => pluralForm(n, 'матч', 'матча', 'матчей');
 // Genitive after "из": из 1 страны, из 5 стран.
 export const countriesWord = (n) => pluralForm(n, 'страны', 'стран', 'стран');
+// Accusative after "за": за 1 команду, за 2 команды, за 5 команд.
+export const teamsWord = (n) => pluralForm(n, 'команду', 'команды', 'команд');

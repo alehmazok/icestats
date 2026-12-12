@@ -124,3 +124,37 @@ main { padding: 20px 24px 40px; min-width: 0; }
 .theme-switch button { padding: 4px 8px; font-size: 12px; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .player em { font-style: normal; color: var(--accent); }
+
+/* player search */
+.search { position: relative; margin: 0 8px 8px; }
+.search input { width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.search-results { position: absolute; z-index: 5; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.search-results button { width: 100%; text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.search-results button:hover { background: var(--hover); }
+button.player { background: none; text-align: left; font: inherit; }
+button.player:hover { background: var(--hover); border-color: var(--accent); }
+
+/* career map */
+.career .back { padding: 0; margin-bottom: 4px; font-size: 13px; }
+.land { fill: var(--map-empty); stroke: var(--border-map); stroke-width: .6; }
+.route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; opacity: .85; }
+.route-arrow { fill: var(--accent); }
+.stop { cursor: pointer; outline: none; }
+.stop circle { fill: var(--seq-3); fill-opacity: .75; stroke: var(--surface); stroke-width: 1.5; }
+.stop.active circle, .stop:focus-visible circle { fill-opacity: 1; stroke: var(--text); stroke-width: 2.5; }
+.size-legend circle { fill: none; stroke: var(--muted); stroke-width: 1; }
+.size-legend text { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.stop-num { text-anchor: middle; font-size: 11px; font-weight: 700; fill: #fff; pointer-events: none; }
+.stop-label { font-size: 12px; fill: var(--text); paint-order: stroke; stroke: var(--sphere); stroke-width: 3px; pointer-events: none; }
+.callout { position: absolute; transform: translate(-50%, calc(-100% - 18px)); pointer-events: none; background: var(--tooltip-bg); color: var(--tooltip-text); padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.callout[data-below] { transform: translate(-50%, 18px); }
+.callout .muted { color: inherit; opacity: .7; }
+.statline { display: flex; gap: 12px; margin: 4px 0 0; }
+.statline div { display: flex; flex-direction: column; align-items: center; }
+.statline dt { font-size: 11px; opacity: .7; }
+.statline dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.career-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.career-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.career-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.career-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.career-table tr.active td { background: var(--active); }

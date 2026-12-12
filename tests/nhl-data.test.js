@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   API, toPlayer, rosterPlayers, seasonFromDate, getSeason, getTeams, teamPlayers, buildDataset, FALLBACK_TEAMS,
+  careerFromLanding, getCareers,
 } from '../scripts/nhl-data.mjs';
 
 beforeEach(() => {
@@ -184,7 +185,69 @@ describe('buildDataset', () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   });
 
+  it('adds careers for every player', async () => {
+    const routes = routesFor(FALLBACK_TEAMS);
+    routes['/player/1/landing'] = { seasonTotals: [{ season: 20262027, gameTypeId: 2, leagueAbbrev: 'NHL', teamName: { default: 'Anaheim Ducks' }, gamesPlayed: 20 }] };
+    const data = await buildDataset(fakeApi(routes), { now });
+    expect(data.careers[1]).toEqual([expect.objectContaining({ team: 'Anaheim Ducks', gp: 20 })]);
+    expect(data.careers[2]).toBeUndefined(); // landing page failed
+  });
+
   it('refuses to publish when too many teams fail', async () => {
     expect(await buildDataset(fakeApi(routesFor(FALLBACK_TEAMS.slice(0, 29))), { now })).toBeNull();
+  });
+});
+
+describe('careerFromLanding', () => {
+  const row = (season, team, gp, extra = {}) => ({
+    season, gameTypeId: 2, leagueAbbrev: 'NHL', sequence: 1, teamName: { default: team, fr: 'x' },
+    gamesPlayed: gp, goals: 1, assists: 2, points: 3, plusMinus: -1, pim: 4, ...extra,
+  });
+
+  it('keeps NHL regular-season rows and merges consecutive seasons with the same team', () => {
+    const landing = {
+      seasonTotals: [
+        row(20112012, 'Winnipeg Jets', 74),
+        row(20092010, 'Atlanta Thrashers', 66),
+        row(20102011, 'Atlanta Thrashers', 73),
+        row(20112012, 'Winnipeg Jets', 5, { gameTypeId: 3 }), // playoffs
+        row(20082009, 'Vancouver Giants', 60, { leagueAbbrev: 'WHL' }),
+        // traded mid-season, then back to the first team
+        row(20122013, 'Winnipeg Jets', 40, { sequence: 1 }),
+        row(20122013, 'Buffalo Sabres', 30, { sequence: 2 }),
+        row(20132014, 'Winnipeg Jets', 10),
+      ],
+    };
+    const stints = careerFromLanding(landing);
+    expect(stints.map((s) => [s.team, s.from, s.to, s.gp])).toEqual([
+      ['Atlanta Thrashers', 20092010, 20102011, 139],
+      ['Winnipeg Jets', 20112012, 20122013, 114],
+      ['Buffalo Sabres', 20122013, 20122013, 30],
+      ['Winnipeg Jets', 20132014, 20132014, 10],
+    ]);
+    expect(stints[0]).toMatchObject({ g: 2, a: 4, pts: 6, pm: -2, pim: 8 });
+    expect(stints[0].w).toBeUndefined();
+    expect(careerFromLanding(null)).toEqual([]);
+  });
+
+  it('sums goalie totals and derives minutes from GAA', () => {
+    const goalie = (season, ga, gaa) => row(season, 'Pittsburgh Penguins', 50, {
+      goals: 0, assists: 0, points: 0, wins: 30, losses: 15, otLosses: 5, shutouts: 4,
+      goalsAgainst: ga, shotsAgainst: ga * 10, goalsAgainstAvg: gaa, savePctg: 0.9,
+    });
+    const [s] = careerFromLanding({ seasonTotals: [goalie(20102011, 120, 2.4), goalie(20112012, 150, 3.0)] });
+    expect(s).toMatchObject({ gp: 100, w: 60, l: 30, otl: 10, so: 8, ga: 270, sa: 2700, min: 3000 + 3000 });
+  });
+});
+
+describe('getCareers', () => {
+  it('fetches each landing once, reusing cached pages, and skips failures', async () => {
+    const landing = { seasonTotals: [{ season: 20242025, gameTypeId: 2, leagueAbbrev: 'NHL', teamName: { default: 'Seattle Kraken' }, gamesPlayed: 82 }] };
+    const getJson = fakeApi({ '/player/1/landing': landing });
+    const cache = new Map([[2, landing]]);
+    const careers = await getCareers(getJson, [1, 2, 3], cache);
+    expect(Object.keys(careers).sort()).toEqual(['1', '2']);
+    expect(careers[1][0]).toMatchObject({ team: 'Seattle Kraken', gp: 82 });
+    expect(getJson.mock.calls.map(([u]) => u.replace(API, '')).sort()).toEqual(['/player/1/landing', '/player/3/landing']);
   });
 });

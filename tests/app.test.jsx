@@ -7,7 +7,16 @@ const player = (id, name, country, extra = {}) => ({
   birthDate: '2000-01-01', headshot: '', current: true, gamesPlayed: 10, ...extra,
 });
 
+const stint = (team, from, to, gp, extra = {}) => ({ team, from, to, gp, g: 10, a: 20, pts: 30, pm: 5, pim: 8, ...extra });
+
 const DATA = {
+  careers: {
+    1: [stint('Vancouver Canucks', 20182019, 20262027, 600)],
+    // Two cities, then back to the first one.
+    4: [stint('Toronto Maple Leafs', 20162017, 20212022, 400), stint('Atlanta Thrashers', 20222023, 20222023, 50, { pm: -3 }), stint('Toronto Maple Leafs', 20232024, 20262027, 300)],
+    2: [stint('Vancouver Canucks', 20202021, 20262027, 300, { w: 150, so: 12, ga: 700, sa: 7000, min: 17500 })],
+    3: [],
+  },
   updatedAt: '2026-12-12T06:00:00Z',
   season: '20262027',
   teams: [
@@ -140,5 +149,61 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByText('Whole league', { selector: 'h2' })).toBeInTheDocument();
     expect(screen.getByLabelText('Current roster only')).toBeInTheDocument();
+  });
+
+  it('opens a player career from a player card and goes back', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /Toronto Maple Leafs/ }));
+    fireEvent.click(within(ranking()).getByText(/США/));
+    fireEvent.click(screen.getByText('Auston Matthews'));
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Auston Matthews');
+    expect(header()).toHaveTextContent('750 матчей за 2 команды');
+    const stops = document.querySelectorAll('.stop');
+    expect(stops).toHaveLength(2);
+    // circles grow with games: Toronto (700 games) is bigger than Atlanta (50)
+    const r = (label) => Number(screen.getByRole('button', { name: new RegExp(label) }).querySelector('circle').getAttribute('r'));
+    expect(r('Toronto Maple Leafs: 700')).toBeGreaterThan(r('Atlanta Thrashers: 50'));
+    // Toronto -> Atlanta -> Toronto
+    expect(document.querySelectorAll('path.route')).toHaveLength(2);
+    // the latest team's callout is open; hovering another city switches it
+    const callout = () => document.querySelector('.callout');
+    expect(callout()).toHaveTextContent('1. Toronto Maple Leafs');
+    expect(callout()).toHaveTextContent('2016–22, 2023–27');
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Atlanta Thrashers/ }));
+    expect(callout()).toHaveTextContent('2. Atlanta Thrashers');
+    expect(callout()).toHaveTextContent('-3');
+    expect(document.querySelectorAll('.career-table tbody tr')).toHaveLength(3);
+
+    fireEvent.click(screen.getByText('← назад'));
+    expect(panelTitle()).toHaveTextContent('США');
+  });
+
+  it('finds a player by name, ignoring accents, and shows goalie stats', async () => {
+    render(<App />);
+    await screen.findByText('Вся лига', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'demkó' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Thatcher Demko' }));
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Thatcher Demko');
+    const callout = document.querySelector('.callout');
+    expect(callout).toHaveTextContent('КН2.40');
+    expect(callout).toHaveTextContent('%ОБ.900');
+  });
+
+  it('explains when a player has no NHL games or no career data', async () => {
+    const { unmount } = render(<App />);
+    await screen.findByText('Вся лига', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'Tolop' } });
+    fireEvent.keyDown(screen.getByLabelText('Найти игрока…'), { key: 'Enter' });
+    expect(screen.getByText(/Пока не сыграл ни одного матча/)).toBeInTheDocument();
+    unmount();
+
+    const { careers, ...old } = DATA;
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => structuredClone(old) });
+    render(<App />);
+    await screen.findByText('Вся лига', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'Marner' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mitch Marner' }));
+    expect(screen.getByText('Данных о карьере пока нет.')).toBeInTheDocument();
   });
 });
