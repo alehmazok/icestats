@@ -37,8 +37,7 @@ export default function App() {
   const players = useMemo(() => {
     if (!data) return [];
     const teams = team === ALL ? data.teams : data.teams.filter((t) => t.abbrev === team);
-    return teams
-      .flatMap((t) => t.players.map((p) => ({ ...p, team: t.abbrev, teamLogo: t.logo })))
+    return mergeTraded(teams.flatMap((t) => t.players.map((p) => ({ ...p, team: t.abbrev }))))
       .filter((p) => !onlyCurrent || p.current !== false);
   }, [data, team, onlyCurrent]);
 
@@ -252,6 +251,23 @@ const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 
 function hideImg(e) {
   e.currentTarget.style.visibility = 'hidden';
+}
+
+// A player traded this season is listed by every team they played for. Across the league they are one
+// player (counted once, one card): teams joined in list order, games summed, current if on any roster.
+// Duplicate ids would also break React keys and leave stale cards in the country list.
+export function mergeTraded(players) {
+  const byId = new Map();
+  for (const p of players) {
+    const seen = byId.get(p.id);
+    if (!seen) byId.set(p.id, { ...p });
+    else {
+      seen.team = `${seen.team}, ${p.team}`;
+      seen.gamesPlayed = (seen.gamesPlayed ?? 0) + (p.gamesPlayed ?? 0);
+      seen.current = seen.current !== false || p.current !== false;
+    }
+  }
+  return [...byId.values()];
 }
 
 function groupBy(list, key) {
