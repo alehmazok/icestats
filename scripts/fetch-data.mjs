@@ -53,12 +53,24 @@ async function getTeams() {
   }));
 }
 
+async function getSeason() {
+  try {
+    const seasons = await getJson(`${API}/season`);
+    if (Array.isArray(seasons) && seasons.length) return String(Math.max(...seasons));
+  } catch (err) {
+    console.warn('season list failed, guessing from date:', err.message);
+  }
+  const now = new Date();
+  const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  return `${y}${y + 1}`;
+}
+
 function toPlayer(p, group) {
   return {
-    id: p.id,
+    id: p.id ?? p.playerId,
     name: `${text(p.firstName)} ${text(p.lastName)}`,
     number: p.sweaterNumber ?? null,
-    position: p.positionCode ?? group,
+    position: p.positionCode ?? p.position ?? group,
     country: p.birthCountry ?? null,
     city: text(p.birthCity),
     region: text(p.birthStateProvince),
@@ -67,18 +79,63 @@ function toPlayer(p, group) {
   };
 }
 
+const rosterPlayers = (roster) => [
+  ...(roster?.forwards ?? []).map((p) => toPlayer(p, 'F')),
+  ...(roster?.defensemen ?? []).map((p) => toPlayer(p, 'D')),
+  ...(roster?.goalies ?? []).map((p) => toPlayer(p, 'G')),
+];
+
+const optional = (url) =>
+  getJson(url).catch((err) => {
+    console.warn(`  skipped ${err.message}`);
+    return null;
+  });
+
+// Everyone connected to the team this season:
+//  - the current NHL roster (/roster/{team}/current),
+//  - the season roster (/roster/{team}/{season}), which keeps players sent down to the AHL,
+//  - everyone who has played a regular-season game for the team (/club-stats), incl. traded players.
+// Players are flagged `current` if they are on the current roster, and carry games played.
+const landingCache = new Map();
+async function teamPlayers(abbrev, season) {
+  const current = rosterPlayers(await getJson(`${API}/roster/${abbrev}/current`));
+  const seasonRoster = rosterPlayers(await optional(`${API}/roster/${abbrev}/${season}`));
+  const stats = await optional(`${API}/club-stats/${abbrev}/${season}/2`);
+
+  const byId = new Map();
+  for (const p of [...current, ...seasonRoster]) if (!byId.has(p.id)) byId.set(p.id, p);
+  const currentIds = new Set(current.map((p) => p.id));
+
+  const games = new Map();
+  for (const [list, group] of [[stats?.skaters, 'F'], [stats?.goalies, 'G']]) {
+    for (const s of list ?? []) {
+      const id = s.playerId ?? s.id;
+      games.set(id, (games.get(id) ?? 0) + (s.gamesPlayed ?? 0));
+      if (byId.has(id)) continue;
+      // Not on any roster list (e.g. traded away): get birthplace from the player page.
+      if (!landingCache.has(id)) landingCache.set(id, await optional(`${API}/player/${id}/landing`));
+      const landing = landingCache.get(id);
+      byId.set(id, toPlayer({ ...s, ...(landing ?? {}), id }, group));
+    }
+  }
+
+  return [...byId.values()].map((p) => ({
+    ...p,
+    current: currentIds.has(p.id),
+    gamesPlayed: games.get(p.id) ?? 0,
+  }));
+}
+
+const season = await getSeason();
+console.log(`Season ${season}`);
 const teams = await getTeams();
 const result = [];
 for (const team of teams) {
   try {
-    const roster = await getJson(`${API}/roster/${team.abbrev}/current`);
-    const players = [
-      ...(roster.forwards ?? []).map((p) => toPlayer(p, 'F')),
-      ...(roster.defensemen ?? []).map((p) => toPlayer(p, 'D')),
-      ...(roster.goalies ?? []).map((p) => toPlayer(p, 'G')),
-    ];
+    const players = await teamPlayers(team.abbrev, season);
     result.push({ ...team, players });
-    console.log(`${team.abbrev}: ${players.length} players`);
+    const extra = players.filter((p) => !p.current).length;
+    console.log(`${team.abbrev}: ${players.length} players (${extra} not on current roster)`);
   } catch (err) {
     console.error(`${team.abbrev}: ${err.message}`);
   }
@@ -91,5 +148,5 @@ if (result.length < 30) {
 
 result.sort((a, b) => a.name.localeCompare(b.name));
 await mkdir(new URL('.', OUT), { recursive: true });
-await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), teams: result }));
+await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), season, teams: result }));
 console.log(`Wrote ${result.length} teams to ${OUT.pathname}`);
