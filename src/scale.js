@@ -1,6 +1,7 @@
-// Sequential one-hue (blue) ramp, light -> dark. 0 players uses a neutral gray.
-export const EMPTY = '#e9ebee';
-const STEPS = ['#b6d5f8', '#84b9f3', '#519ced', '#2370cd', '#0f4a96'];
+// Sequential one-hue (blue) ramp from few to many players; 0 players uses a neutral gray.
+// Actual colors are CSS variables (--seq-1..5, --map-empty) defined per theme in styles.css.
+export const EMPTY = 'var(--map-empty)';
+const STEPS = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`);
 
 // Builds up to 5 bins on a log-ish scale up to `max`, e.g. 1 | 2–3 | 4–9 | 10–29 | 30+.
 export function makeScale(max) {

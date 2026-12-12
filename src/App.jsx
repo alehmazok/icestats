@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import WorldMap, { REGIONS, plural } from './WorldMap.jsx';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
+import { useTheme } from './theme.js';
 
 const ALL = 'ALL';
+const THEMES = { auto: 'Авто', light: 'Светлая', dark: 'Тёмная' };
 const POS = { C: 'Ц', L: 'ЛН', R: 'ПН', D: 'З', G: 'В' };
 
 export default function App() {
@@ -12,6 +14,9 @@ export default function App() {
   const [team, setTeam] = useState(ALL);
   const [country, setCountry] = useState(null);
   const [region, setRegion] = useState('world');
+  const theme = useTheme();
+  // NHL serves a dark-background variant of every logo.
+  const logo = (url) => (theme.resolved === 'dark' ? url?.replace('_light.svg', '_dark.svg') : url);
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/nhl.json`)
@@ -61,12 +66,19 @@ export default function App() {
             <h3>{div}</h3>
             {teams.map((t) => (
               <button key={t.abbrev} className={`team${team === t.abbrev ? ' active' : ''}`} onClick={() => selectTeam(t.abbrev)}>
-                <img className="logo" src={t.logo} alt="" loading="lazy" onError={hideImg} /> {t.name}
+                <img className="logo" src={logo(t.logo)} alt="" loading="lazy" onError={hideImg} /> {t.name}
               </button>
             ))}
           </div>
         ))}
         <p className="updated">Данные: NHL API, {new Date(data.updatedAt).toLocaleDateString('ru-RU')}</p>
+        <div className="segmented theme-switch" aria-label="Тема">
+          {Object.entries(THEMES).map(([key, label]) => (
+            <button key={key} className={theme.mode === key ? 'active' : ''} onClick={() => theme.setMode(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </aside>
 
       <main>
@@ -77,7 +89,7 @@ export default function App() {
               {players.length} {plural(players.length)} из {ranking.length} {countriesWord(ranking.length)}
             </p>
           </div>
-          <div className="regions">
+          <div className="segmented">
             {Object.entries(REGIONS).map(([key, r]) => (
               <button key={key} className={region === key ? 'active' : ''} onClick={() => setRegion(key)}>
                 {r.label}

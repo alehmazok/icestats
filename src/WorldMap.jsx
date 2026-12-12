@@ -47,7 +47,7 @@ export default function WorldMap({ counts, color, selected, onSelect, region }) 
             <path
               key={s.id}
               d={s.d}
-              fill={n ? color(n) : EMPTY}
+              style={{ fill: n ? color(n) : EMPTY }}
               className={`country${n ? ' has-players' : ''}${isSel ? ' selected' : ''}`}
               onMouseMove={(e) => {
                 const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
