@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { teamCity, careerPlaces, gaa, savePct, seasonRange, logoUrl, LOGO_CODES } from '../src/teamCities.js';
-import { teamsWord } from '../src/format.js';
 
 const stint = (team, from, gp, extra = {}) => ({ team, from, to: from, gp, g: 1, a: 1, pts: 2, pm: 0, pim: 0, ...extra });
 
 describe('teamCity', () => {
   it('finds cities by API team name, ignoring accents and case', () => {
-    expect(teamCity('Montréal Canadiens')).toMatchObject({ key: 'MTL', en: 'Montreal' });
+    expect(teamCity('Montréal Canadiens')).toMatchObject({ key: 'MTL', city: 'Montreal' });
     expect(teamCity('montreal canadiens').key).toBe('MTL');
     expect(teamCity('Atlanta Thrashers').key).toBe('ATL');
     expect(teamCity('Winnipeg Jets').key).toBe('WPG');
@@ -69,9 +68,5 @@ describe('helpers', () => {
   it('formats season ranges', () => {
     expect(seasonRange(20192020, 20212022)).toBe('2019–22');
     expect(seasonRange(20192020, 20192020)).toBe('2019–20');
-  });
-
-  it('declines "team" in Russian', () => {
-    expect([1, 2, 5, 21].map(teamsWord)).toEqual(['команду', 'команды', 'команд', 'команду']);
   });
 });

@@ -4,6 +4,7 @@ import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import Avatar from './Avatar.jsx';
 import { spreadCircles } from './spread.js';
+import { t } from './i18n.js';
 import { careerPlaces, teamCity, logoUrl, gaa, savePct, seasonRange } from './teamCities.js';
 
 const WIDTH = 960;
@@ -58,7 +59,7 @@ const STATS = {
   goalie: { gp: (x) => x.gp, w: (x) => x.w ?? 0, gaa: (x) => gaa(x)?.toFixed(2) ?? '—', svp: (x) => fmtSv(savePct(x)), so: (x) => x.so ?? 0 },
 };
 
-export function StatLine({ totals, goalie, t }) {
+export function StatLine({ totals, goalie }) {
   return (
     <dl className="statline">
       {Object.entries(STATS[goalie ? 'goalie' : 'skater']).map(([k, value]) => (
@@ -71,7 +72,7 @@ export function StatLine({ totals, goalie, t }) {
   );
 }
 
-export default function CareerMap({ player, stints, lang, t, dark = false, onBack }) {
+export default function CareerMap({ player, stints, dark = false, onBack }) {
   const { projection, shapes } = useProjection();
   const { places, route, unknown } = useMemo(() => careerPlaces(stints), [stints]);
   const goalie = player.position === 'G';
@@ -163,7 +164,7 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
                     ) : (
                       <text x={x} y={y} dy="0.35em" className="stop-num">{p.order}</text>
                     )}
-                    <text x={x + Math.max(r, 9) + 4} y={y} dy="0.35em" className="stop-label">{p[lang] ?? p.en}</text>
+                    <text x={x + Math.max(r, 9) + 4} y={y} dy="0.35em" className="stop-label">{p.city}</text>
                   </g>
                 );
               })}
@@ -191,7 +192,7 @@ export default function CareerMap({ player, stints, lang, t, dark = false, onBac
                   {callout.order}. {callout.team}
                 </strong>
                 <span className="muted">{callout.stints.map((s) => seasonRange(s.from, s.to)).join(', ')}</span>
-                <StatLine totals={callout.totals} goalie={goalie} t={t} />
+                <StatLine totals={callout.totals} goalie={goalie} />
               </div>
             )}
           </div>

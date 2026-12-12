@@ -4,6 +4,7 @@ import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import { numericToAlpha3, countryName } from './countries.js';
 import { EMPTY } from './scale.js';
+import { t } from './i18n.js';
 
 const WIDTH = 960;
 const HEIGHT = 520;
@@ -20,7 +21,7 @@ function bboxFeature([w, s, e, n]) {
   return { type: 'MultiPoint', coordinates: [[w, s], [e, n], [w, n], [e, s], [(w + e) / 2, n], [(w + e) / 2, s]] };
 }
 
-export default function WorldMap({ counts, color, selected, onSelect, region, lang, t }) {
+export default function WorldMap({ counts, color, selected, onSelect, region }) {
   const [hover, setHover] = useState(null);
 
   const { path, shapes } = useMemo(() => {
@@ -63,7 +64,7 @@ export default function WorldMap({ counts, color, selected, onSelect, region, la
       </svg>
       {hover && hover.a3 && (
         <div className="tooltip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
-          <strong>{countryName(hover.a3, lang)}</strong>
+          <strong>{countryName(hover.a3)}</strong>
           <span>{hover.n ? t.players(hover.n) : t.noPlayers}</span>
         </div>
       )}

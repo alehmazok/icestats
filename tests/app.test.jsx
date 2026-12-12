@@ -38,7 +38,6 @@ const DATA = {
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => structuredClone(DATA) })));
   delete document.documentElement.dataset.theme;
-  localStorage.setItem('lang', 'ru');
 });
 
 const header = () => screen.getByRole('heading', { level: 2 }).parentElement;
@@ -48,8 +47,8 @@ const panelTitle = () => document.querySelector('.details h3');
 describe('App', () => {
   it('shows the whole league by default', async () => {
     render(<App />);
-    expect(await screen.findByText('Вся лига', { selector: 'h2' })).toBeInTheDocument();
-    expect(header()).toHaveTextContent('6 игроков из 4 стран · сезон 2026–27');
+    expect(await screen.findByText('Whole league', { selector: 'h2' })).toBeInTheDocument();
+    expect(header()).toHaveTextContent('6 players from 4 countries · 2026–27 season');
     // USA and Sweden have 2 players each, then Belarus and Canada
     const rows = within(ranking()).getAllByRole('button').map((b) => b.textContent);
     expect(rows[0]).toMatch(/2$/);
@@ -61,9 +60,9 @@ describe('App', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Vancouver Canucks/ }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Vancouver Canucks');
-    expect(header()).toHaveTextContent('3 игрока из 3 стран');
-    expect(within(ranking()).getByText(/Беларусь/)).toBeInTheDocument();
-    expect(within(ranking()).queryByText(/Канада/)).not.toBeInTheDocument();
+    expect(header()).toHaveTextContent('3 players from 3 countries');
+    expect(within(ranking()).getByText(/Belarus/)).toBeInTheDocument();
+    expect(within(ranking()).queryByText(/Canada/)).not.toBeInTheDocument();
     // a country with players is filled with a ramp color, others stay empty
     const filled = [...document.querySelectorAll('path.country.has-players')];
     expect(filled).toHaveLength(3);
@@ -72,95 +71,82 @@ describe('App', () => {
   it('opens a country panel with its players and marks players not on the current roster', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Vancouver Canucks/ }));
-    fireEvent.click(within(ranking()).getByText(/Беларусь/));
-    expect(panelTitle()).toHaveTextContent('Беларусь · 1 игрок');
+    fireEvent.click(within(ranking()).getByText(/Belarus/));
+    expect(panelTitle()).toHaveTextContent('Belarus · 1 player');
     expect(screen.getByText('Nikita Tolopilo')).toBeInTheDocument();
-    expect(screen.getByText('не в текущем составе')).toBeInTheDocument();
-    expect(screen.getByText(/2 матча в сезоне/)).toBeInTheDocument();
+    expect(screen.getByText('not on current roster')).toBeInTheDocument();
+    expect(screen.getByText(/2 games this season/)).toBeInTheDocument();
     // a missing headshot falls back to initials
     expect(screen.getByText('NT')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('← все страны'));
+    fireEvent.click(screen.getByText('← all countries'));
     expect(ranking()).toBeInTheDocument();
   });
 
   it('selects a country by clicking it on the map', async () => {
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
+    await screen.findByText('Whole league', { selector: 'h2' });
     const sweden = [...document.querySelectorAll('path.country.has-players')].find((p) =>
       p.getAttribute('style')?.includes('var(--seq'),
     );
     expect(sweden).toBeTruthy();
     fireEvent.click(sweden);
-    expect(panelTitle()).toHaveTextContent(/· \d игрок/);
+    expect(panelTitle()).toHaveTextContent(/· \d player/);
     expect(document.querySelector('.selected-outline')).toBeInTheDocument();
   });
 
   it('"current roster only" hides players who left the roster', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Vancouver Canucks/ }));
-    fireEvent.click(screen.getByLabelText('Только текущий состав'));
-    expect(header()).toHaveTextContent('2 игрока из 2 стран');
-    expect(within(ranking()).queryByText(/Беларусь/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Current roster only'));
+    expect(header()).toHaveTextContent('2 players from 2 countries');
+    expect(within(ranking()).queryByText(/Belarus/)).not.toBeInTheDocument();
   });
 
   it('switches theme, remembers it and uses dark team logos', async () => {
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
+    await screen.findByText('Whole league', { selector: 'h2' });
     expect(document.documentElement.dataset.theme).toBe('light');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Тёмная' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('theme')).toBe('dark');
     const logo = screen.getByRole('button', { name: /Vancouver Canucks/ }).querySelector('img');
     expect(logo.getAttribute('src')).toBe('https://assets.test/VAN_dark.svg');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Авто' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auto' }));
     expect(localStorage.getItem('theme')).toBeNull();
   });
 
   it('shows an error when the data cannot be loaded', async () => {
     fetch.mockResolvedValueOnce({ ok: false, status: 404 });
     render(<App />);
-    expect(await screen.findByText(/Не удалось загрузить данные: HTTP 404/)).toBeInTheDocument();
+    expect(await screen.findByText(/Could not load data: HTTP 404/)).toBeInTheDocument();
   });
 
-  it('switches to English and remembers the choice', async () => {
+  it('shows regions, themes and player details in English with no language switch', async () => {
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
-    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
-    expect(localStorage.getItem('lang')).toBe('en');
-    expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Whole league');
-    expect(header()).toHaveTextContent('6 players from 4 countries · 2026–27 season');
+    await screen.findByText('Whole league', { selector: 'h2' });
     expect(screen.getByRole('button', { name: 'Europe' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dark' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'RU' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'EN' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Vancouver Canucks/ }));
     fireEvent.click(within(ranking()).getByText(/Belarus/));
-    expect(panelTitle()).toHaveTextContent('Belarus · 1 player');
-    expect(screen.getByText('not on current roster')).toBeInTheDocument();
-    expect(screen.getByText(/2 games this season/)).toBeInTheDocument();
     expect(screen.getByText(/· G$/)).toBeInTheDocument();
-  });
-
-  it('starts in English for a non-Russian browser with no saved choice', async () => {
-    localStorage.removeItem('lang');
-    render(<App />);
-    expect(await screen.findByText('Whole league', { selector: 'h2' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Current roster only')).toBeInTheDocument();
   });
 
   it('opens a player career from a player card and goes back', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Toronto Maple Leafs/ }));
-    fireEvent.click(within(ranking()).getByText(/США/));
+    fireEvent.click(within(ranking()).getByText(/USA/));
     fireEvent.click(screen.getByText('Auston Matthews'));
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Auston Matthews');
     // no headshot in the fixture, so the header shows initials
     expect(document.querySelector('.career-head .avatar.large')).toHaveTextContent('AM');
-    expect(header()).toHaveTextContent('750 матчей за 2 команды');
+    expect(header()).toHaveTextContent('750 games for 2 teams');
     const stops = document.querySelectorAll('.stop');
     expect(stops).toHaveLength(2);
     // circles grow with games: Toronto (700 games) is bigger than Atlanta (50)
@@ -186,45 +172,45 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /Atlanta Thrashers/ }).querySelector('.stop-num')).toHaveTextContent('2');
     expect(callout().querySelector('img')).toBeNull();
 
-    fireEvent.click(screen.getByText('← назад'));
-    expect(panelTitle()).toHaveTextContent('США');
+    fireEvent.click(screen.getByText('← back'));
+    expect(panelTitle()).toHaveTextContent('USA');
   });
 
   it('finds a player by name, ignoring accents, and shows goalie stats', async () => {
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
-    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'demkó' } });
+    await screen.findByText('Whole league', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Find a player…'), { target: { value: 'demkó' } });
     fireEvent.click(screen.getByRole('button', { name: 'Thatcher Demko' }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Thatcher Demko');
     expect(document.querySelector('.career-head img.avatar.large')).toHaveAttribute('src', 'https://assets.test/demko.png');
     const callout = document.querySelector('.callout');
-    expect(callout).toHaveTextContent('КН2.40');
-    expect(callout).toHaveTextContent('%ОБ.900');
+    expect(callout).toHaveTextContent('GAA2.40');
+    expect(callout).toHaveTextContent('SV%.900');
   });
 
   it('explains when a player has no NHL games or no career data', async () => {
     const { unmount } = render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
-    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'Tolop' } });
-    fireEvent.keyDown(screen.getByLabelText('Найти игрока…'), { key: 'Enter' });
-    expect(screen.getByText(/Пока не сыграл ни одного матча/)).toBeInTheDocument();
+    await screen.findByText('Whole league', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Find a player…'), { target: { value: 'Tolop' } });
+    fireEvent.keyDown(screen.getByLabelText('Find a player…'), { key: 'Enter' });
+    expect(screen.getByText(/Has not played an NHL regular-season game/)).toBeInTheDocument();
     unmount();
     window.history.replaceState(null, '', '/'); // the URL would reopen the same player
 
     const { careers, ...old } = DATA;
     fetch.mockResolvedValueOnce({ ok: true, json: async () => structuredClone(old) });
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
-    fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'Marner' } });
+    await screen.findByText('Whole league', { selector: 'h2' });
+    fireEvent.change(screen.getByLabelText('Find a player…'), { target: { value: 'Marner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Mitch Marner' }));
-    expect(screen.getByText('Данных о карьере пока нет.')).toBeInTheDocument();
+    expect(screen.getByText('No career data yet.')).toBeInTheDocument();
   });
 
   it('keeps the view in the URL, so a link opens it again and back works', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Toronto Maple Leafs/ }));
     expect(window.location.hash).toBe('#team=TOR');
-    fireEvent.click(within(ranking()).getByText(/США/));
+    fireEvent.click(within(ranking()).getByText(/USA/));
     expect(window.location.hash).toBe('#team=TOR&country=USA');
     fireEvent.click(screen.getByText('Auston Matthews'));
     expect(window.location.hash).toBe('#team=TOR&country=USA&player=4');
@@ -235,23 +221,23 @@ describe('App', () => {
       window.history.replaceState(null, '', '#team=TOR&country=USA');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(panelTitle()).toHaveTextContent('США');
-    expect(document.title).toBe('IceStats: откуда игроки НХЛ');
+    expect(panelTitle()).toHaveTextContent('USA');
+    expect(document.title).toBe('IceStats: where NHL players come from');
   });
 
   it('opens a shared player link on load', async () => {
     window.history.replaceState(null, '', '/#player=1');
     render(<App />);
     expect(await screen.findByRole('heading', { level: 2, name: 'Elias Pettersson' })).toBeInTheDocument();
-    fireEvent.click(screen.getByText('← назад'));
+    fireEvent.click(screen.getByText('← back'));
     expect(window.location.hash).toBe('');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Вся лига');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Whole league');
   });
 
   it('falls back to the whole league for an unknown team or player in the link', async () => {
     window.history.replaceState(null, '', '/#team=XXX&player=999');
     render(<App />);
-    expect(await screen.findByText('Вся лига', { selector: 'h2' })).toBeInTheDocument();
+    expect(await screen.findByText('Whole league', { selector: 'h2' })).toBeInTheDocument();
   });
 
   it('shows a traded player once across the league and does not leave stale cards when switching countries', async () => {
@@ -260,19 +246,19 @@ describe('App', () => {
     data.teams[0].players.push(player(6, 'Mitch Marner', 'CAN', { current: false, gamesPlayed: 5 }));
     fetch.mockResolvedValueOnce({ ok: true, json: async () => data });
     render(<App />);
-    await screen.findByText('Вся лига', { selector: 'h2' });
-    expect(header()).toHaveTextContent('6 игроков из 4 стран');
+    await screen.findByText('Whole league', { selector: 'h2' });
+    expect(header()).toHaveTextContent('6 players from 4 countries');
 
     const country = (a3) => document.querySelector(`path.country[data-country="${a3}"]`);
     fireEvent.click(country('CAN'));
-    expect(panelTitle()).toHaveTextContent('Канада · 1 игрок');
+    expect(panelTitle()).toHaveTextContent('Canada · 1 player');
     expect(screen.getAllByText('Mitch Marner')).toHaveLength(1);
-    expect(screen.getByText(/15 матчей в сезоне/)).toBeInTheDocument();
+    expect(screen.getByText(/15 games this season/)).toBeInTheDocument();
     expect(screen.getByText(/· VAN, TOR/)).toBeInTheDocument();
 
     // switching straight to another country on the map must replace the whole list
     fireEvent.click(country('SWE'));
-    expect(panelTitle()).toHaveTextContent('Швеция · 2 игрока');
+    expect(panelTitle()).toHaveTextContent('Sweden · 2 players');
     expect(screen.queryByText('Mitch Marner')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.players .player')).toHaveLength(2);
   });
@@ -306,14 +292,14 @@ describe('App', () => {
 
   it('opens the team menu as a drawer on a phone and closes it after a pick, by backdrop or Escape', async () => {
     render(<App />);
-    const menuButton = await screen.findByRole('button', { name: 'Открыть меню команд' });
+    const menuButton = await screen.findByRole('button', { name: 'Open team menu' });
     const drawer = document.getElementById('team-menu');
     const isOpen = () => drawer.classList.contains('open');
     expect(menuButton).toHaveAttribute('aria-controls', 'team-menu');
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     expect(isOpen()).toBe(false);
     expect(document.querySelector('.backdrop')).toBeNull();
-    expect(document.querySelector('.mobile-bar')).toHaveTextContent('Вся лига');
+    expect(document.querySelector('.mobile-bar')).toHaveTextContent('Whole league');
 
     // picking a team closes the drawer and the top bar names the team
     fireEvent.click(menuButton);
@@ -335,7 +321,7 @@ describe('App', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(isOpen()).toBe(false);
     fireEvent.click(menuButton);
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Закрыть меню' }));
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close menu' }));
     expect(isOpen()).toBe(false);
 
     // picking a player from search closes it too

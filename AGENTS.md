@@ -29,8 +29,8 @@ Before opening a PR, `npm test` and `npm run build` must pass.
 - `src/WorldMap.jsx`: SVG choropleth and region presets (`REGIONS`).
 - `src/CareerMap.jsx`: a player's NHL career on a North America map (circles by games, route, callouts, stint table). `src/teamCities.js`: team name → city coordinates and logo code, including relocated and historic teams. `src/Avatar.jsx`: headshot with initials fallback. `src/spread.js`: nudges overlapping city circles apart (e.g. Anaheim and Los Angeles).
 - `src/route.js`: the selected team, country and player in the URL hash (`useRoute`, `parseRoute`, `formatRoute`). Hash, not path, because GitHub Pages has no SPA fallback.
-- `src/i18n.js`: all UI strings (`STRINGS.ru`, `STRINGS.en`), language detection, `useLang` hook.
-- `src/format.js`: Russian plural forms. `src/countries.js`: ISO alpha-3 / numeric codes, localized country names, flags. `src/scale.js`: color scale. `src/theme.js`: auto/light/dark theme hook.
+- `src/i18n.js`: all UI strings, exported as `t`.
+- `src/countries.js`: ISO alpha-3 / numeric codes, English country names, flags. `src/scale.js`: color scale. `src/theme.js`: auto/light/dark theme hook.
 - `src/styles.css`: all styles; colors come from CSS variables per theme.
 - `tests/`: Vitest suites (`*.test.js`, `*.test.jsx`), jsdom environment, setup in `tests/setup.js`.
 - `.github/workflows/check.yml`: PR check (tests, real data fetch, data summary, build). `deploy.yml`: on push to `main` and daily 09:00 UTC, tests, fetch, build, deploy to Pages.
@@ -51,9 +51,9 @@ The NHL API (`api-web.nhle.com`) sends no CORS headers, so the browser never cal
 - No new runtime dependencies without a clear reason; the bundle is meant to stay small.
 - Use theme CSS variables for colors, never hard-coded colors that break dark mode.
 
-## Internationalization
+## UI strings
 
-The UI is Russian and English. Every user-visible string goes in `src/i18n.js` under both `ru` and `en`; `tests/i18n.test.js` checks the two stay in sync. Russian counts use `pluralForm` from `src/format.js` (one / few / many). Country names come from `countryName(a3, lang)`. The default language is Russian for `ru`/`be`/`uk` browsers, English otherwise.
+The UI is English-only. Every user-visible string goes in `src/i18n.js` (the `t` object); do not hard-code text in components. Counts use the small `en(n, one, many)` helper there. Country names come from `countryName(a3)`.
 
 ## Testing
 
@@ -70,7 +70,7 @@ Cloud agent sandboxes usually cannot reach `api-web.nhle.com` or `assets.nhle.co
 
 ## Git and PR rules
 
-- The repository language is English: code, comments, commits, PR titles and descriptions, README. Only the app UI is bilingual.
+- Everything is in English: code, comments, commits, PR titles and descriptions, README and the app UI.
 - Never push to `main`. All changes go through a pull request from a feature branch.
 - Keep PRs focused on one change. Describe what changed and how it was tested.
 - Update `README.md` when a user-visible feature, command or data source changes.
