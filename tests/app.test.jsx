@@ -176,6 +176,8 @@ describe('App', () => {
     expect(callout()).toHaveTextContent('2. Atlanta Thrashers');
     expect(callout()).toHaveTextContent('-3');
     expect(document.querySelectorAll('.career-table tbody tr')).toHaveLength(3);
+    // the table scrolls sideways inside its card on narrow screens
+    expect(document.querySelector('.table-scroll > .career-table')).toBeInTheDocument();
     // each city shows the logo of the team of that time; a logo that fails to load falls back to the number
     const logo = (label) => screen.getByRole('button', { name: new RegExp(label) }).querySelector('image');
     expect(logo('Atlanta Thrashers').getAttribute('href')).toBe('https://assets.nhle.com/logos/nhl/svg/ATL_19992000-20102011_light.svg');

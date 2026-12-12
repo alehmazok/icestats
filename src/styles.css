@@ -153,7 +153,8 @@ button.player:hover { background: var(--hover); border-color: var(--accent); }
 .callout[data-align='right'] { --tx: calc(-100% + 24px); }
 .career-head { justify-content: flex-start; align-items: center; flex-wrap: nowrap; }
 .avatar.large { width: 84px; height: 84px; font-size: 24px; border: 2px solid var(--line); }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.career-table th, .career-table td { white-space: nowrap; }
 @media (max-width: 760px) {
   .avatar.large { width: 64px; height: 64px; font-size: 20px; }
   /* on a phone the map is small, so the callout sits under it instead of covering cities */
