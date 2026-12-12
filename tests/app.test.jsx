@@ -303,6 +303,48 @@ describe('App', () => {
     // a moved circle keeps a dot at the real city
     expect(document.querySelectorAll('.city-dot').length).toBeGreaterThan(0);
   });
+
+  it('opens the team menu as a drawer on a phone and closes it after a pick, by backdrop or Escape', async () => {
+    render(<App />);
+    const menuButton = await screen.findByRole('button', { name: 'Открыть меню команд' });
+    const drawer = document.getElementById('team-menu');
+    const isOpen = () => drawer.classList.contains('open');
+    expect(menuButton).toHaveAttribute('aria-controls', 'team-menu');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(isOpen()).toBe(false);
+    expect(document.querySelector('.backdrop')).toBeNull();
+    expect(document.querySelector('.mobile-bar')).toHaveTextContent('Вся лига');
+
+    // picking a team closes the drawer and the top bar names the team
+    fireEvent.click(menuButton);
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    expect(isOpen()).toBe(true);
+    expect(document.body).toHaveClass('menu-open');
+    fireEvent.click(within(drawer).getByRole('button', { name: /Toronto Maple Leafs/ }));
+    expect(isOpen()).toBe(false);
+    expect(document.body).not.toHaveClass('menu-open');
+    expect(document.querySelector('.mobile-bar')).toHaveTextContent('Toronto Maple Leafs');
+
+    // backdrop tap
+    fireEvent.click(menuButton);
+    fireEvent.click(document.querySelector('.backdrop'));
+    expect(isOpen()).toBe(false);
+
+    // Escape and the close button
+    fireEvent.click(menuButton);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(isOpen()).toBe(false);
+    fireEvent.click(menuButton);
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Закрыть меню' }));
+    expect(isOpen()).toBe(false);
+
+    // picking a player from search closes it too
+    fireEvent.click(menuButton);
+    fireEvent.change(within(drawer).getByRole('searchbox'), { target: { value: 'matth' } });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Auston Matthews' }));
+    expect(isOpen()).toBe(false);
+    expect(document.querySelector('.mobile-bar')).toHaveTextContent('Auston Matthews');
+  });
 });
 
 
