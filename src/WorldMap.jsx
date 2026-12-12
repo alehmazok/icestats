@@ -4,6 +4,7 @@ import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import { numericToAlpha3, countryName } from './countries.js';
 import { EMPTY } from './scale.js';
+import { plural } from './format.js';
 
 const WIDTH = 960;
 const HEIGHT = 520;
@@ -68,12 +69,4 @@ export default function WorldMap({ counts, color, selected, onSelect, region }) 
       )}
     </div>
   );
-}
-
-export function plural(n) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'игрок';
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'игрока';
-  return 'игроков';
 }

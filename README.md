@@ -14,6 +14,15 @@ npm run fetch-data   # скачать составы в public/data/nhl.json
 npm run dev
 ```
 
+## Тесты
+
+```bash
+npm test          # один прогон
+npm run test:watch
+```
+
+Тесты на Vitest лежат в `tests/`: логика загрузки и склейки данных (`scripts/nhl-data.mjs`, NHL API подменяется фейком), шкала цветов, склонения и коды стран, а также интерфейс приложения в jsdom (выбор команды, страны, фильтр текущего состава, тема). Они запускаются в CI на каждом PR и перед каждым деплоем.
+
 ## Деплой
 
 GitHub Action `.github/workflows/deploy.yml` при каждом пуше в `main` и раз в сутки (09:00 UTC) скачивает свежие составы, собирает сайт и публикует его на GitHub Pages: https://alehmazok.github.io/icestats/

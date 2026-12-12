@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import WorldMap, { REGIONS, plural } from './WorldMap.jsx';
+import WorldMap, { REGIONS } from './WorldMap.jsx';
+import { plural, gamesWord, countriesWord } from './format.js';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
@@ -186,19 +187,4 @@ function Avatar({ player }) {
 
 function groupBy(list, key) {
   return list.reduce((acc, x) => ((acc[key(x)] ??= []).push(x), acc), {});
-}
-
-function gamesWord(n) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'матч';
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'матча';
-  return 'матчей';
-}
-
-function countriesWord(n) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'страны';
-  return 'стран';
 }
