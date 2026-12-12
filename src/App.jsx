@@ -6,17 +6,22 @@ import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
 import { useLang, LANGS } from './i18n.js';
+import { useRoute } from './route.js';
 
 const ALL = 'ALL';
 
 export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [team, setTeam] = useState(ALL);
-  const [country, setCountry] = useState(null);
+  const [route, navigate] = useRoute();
   const [region, setRegion] = useState('world');
   const [onlyCurrent, setOnlyCurrent] = useState(false);
-  const [playerId, setPlayerId] = useState(null);
+  // An unknown team in a shared link falls back to the whole league.
+  const team = route.team && data?.teams.some((tm) => tm.abbrev === route.team) ? route.team : ALL;
+  const country = route.country;
+  const playerId = route.player;
+  const setCountry = (a3) => navigate({ country: a3 });
+  const setPlayerId = (id) => navigate({ player: id });
   const theme = useTheme();
   const { lang, setLang, t } = useLang();
   // NHL serves a dark-background variant of every logo.
@@ -54,11 +59,13 @@ export default function App() {
     return [...byId.values()];
   }, [data]);
 
-  const selectTeam = (abbrev) => {
-    setTeam(abbrev);
-    setCountry(null);
-    setPlayerId(null);
-  };
+  // A shared player link gets the player's name as the page title.
+  const titlePlayer = playerId != null ? allPlayers.find((p) => p.id === playerId) : null;
+  useEffect(() => {
+    document.title = titlePlayer ? `${titlePlayer.name} · IceStats` : t.title;
+  }, [titlePlayer, t]);
+
+  const selectTeam = (abbrev) => navigate({ team: abbrev === ALL ? null : abbrev, country: null, player: null });
 
   if (error) return <div className="status">{t.loadError(error)}</div>;
   if (!data) return <div className="status">{t.loading}</div>;
@@ -66,7 +73,7 @@ export default function App() {
   const current = team === ALL ? null : data.teams.find((t) => t.abbrev === team);
   const countryPlayers = country ? players.filter((p) => p.country === country) : [];
   const divisions = groupBy(data.teams, (tm) => tm.division ?? t.nhl);
-  const careerPlayer = playerId != null ? allPlayers.find((p) => p.id === playerId) : null;
+  const careerPlayer = titlePlayer;
 
   return (
     <div className="app">

@@ -5,6 +5,8 @@ import { cleanup } from '@testing-library/react';
 afterEach(() => {
   cleanup();
   if (typeof localStorage !== 'undefined') localStorage.clear();
+  // the app keeps its view in the URL hash
+  if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
 });
 
 // jsdom has no matchMedia; default to a light system theme.
