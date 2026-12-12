@@ -16,10 +16,10 @@ describe('teamCity', () => {
   });
 
   it('gives each team name the logo of its era', () => {
-    expect(teamCity('Atlanta Thrashers').logo).toBe('ATL');
-    expect(teamCity('Phoenix Coyotes').logo).toBe('PHX');
+    expect(teamCity('Atlanta Thrashers').logo).toBe('ATL_19992000-20102011');
+    expect(teamCity('Phoenix Coyotes').logo).toBe('PHX_20032004-20132014');
     expect(teamCity('Arizona Coyotes').logo).toBe('ARI');
-    expect(LOGO_CODES).toContain('HFD');
+    expect(LOGO_CODES).toContain('HFD_19921993-19961997');
     expect(logoUrl('EDM', true)).toBe('https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg');
   });
 

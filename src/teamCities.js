@@ -1,45 +1,46 @@
 // Home cities of NHL teams, keyed by the team names the NHL API uses in career stats.
 // A relocated franchise gets a new city (Atlanta Thrashers -> Winnipeg Jets), while a renamed
 // team in the same city shares one place (Phoenix/Arizona Coyotes, Utah Hockey Club/Mammoth).
-// Coordinates are [longitude, latitude] of the arena. Each team name maps to the NHL code
-// of its logo on assets.nhle.com (historic teams have their own codes, e.g. ATL, PHX, HFD).
+// Coordinates are [longitude, latitude] of the arena. Each team name maps to its logo file on
+// assets.nhle.com: current teams use the plain code (EDM), former names use the NHL's
+// era-specific file (ATL_19992000-20102011), since there is no plain ATL logo.
 
 const CITIES = {
-  ANA: { lonlat: [-117.877, 33.808], en: 'Anaheim', ru: 'Анахайм', names: { 'Anaheim Ducks': 'ANA', 'Mighty Ducks of Anaheim': 'MDA' } },
-  ARI: { lonlat: [-112.261, 33.532], en: 'Phoenix', ru: 'Финикс', names: { 'Arizona Coyotes': 'ARI', 'Phoenix Coyotes': 'PHX' } },
-  ATL: { lonlat: [-84.396, 33.757], en: 'Atlanta', ru: 'Атланта', names: { 'Atlanta Thrashers': 'ATL', 'Atlanta Flames': 'AFM' } },
+  ANA: { lonlat: [-117.877, 33.808], en: 'Anaheim', ru: 'Анахайм', names: { 'Anaheim Ducks': 'ANA', 'Mighty Ducks of Anaheim': 'ANA_19961997-20052006' } },
+  ARI: { lonlat: [-112.261, 33.532], en: 'Phoenix', ru: 'Финикс', names: { 'Arizona Coyotes': 'ARI', 'Phoenix Coyotes': 'PHX_20032004-20132014' } },
+  ATL: { lonlat: [-84.396, 33.757], en: 'Atlanta', ru: 'Атланта', names: { 'Atlanta Thrashers': 'ATL_19992000-20102011', 'Atlanta Flames': 'AFM_19721973-19791980' } },
   BOS: { lonlat: [-71.062, 42.366], en: 'Boston', ru: 'Бостон', names: { 'Boston Bruins': 'BOS' } },
   BUF: { lonlat: [-78.876, 42.875], en: 'Buffalo', ru: 'Баффало', names: { 'Buffalo Sabres': 'BUF' } },
   CGY: { lonlat: [-114.052, 51.037], en: 'Calgary', ru: 'Калгари', names: { 'Calgary Flames': 'CGY' } },
   CAR: { lonlat: [-78.722, 35.803], en: 'Raleigh', ru: 'Роли', names: { 'Carolina Hurricanes': 'CAR' } },
   CHI: { lonlat: [-87.674, 41.881], en: 'Chicago', ru: 'Чикаго', names: { 'Chicago Blackhawks': 'CHI', 'Chicago Black Hawks': 'CHI' } },
-  COL: { lonlat: [-105.008, 39.749], en: 'Denver', ru: 'Денвер', names: { 'Colorado Avalanche': 'COL', 'Colorado Rockies': 'CLR' } },
+  COL: { lonlat: [-105.008, 39.749], en: 'Denver', ru: 'Денвер', names: { 'Colorado Avalanche': 'COL', 'Colorado Rockies': 'CLR_19761977-19811982' } },
   CBJ: { lonlat: [-83.006, 39.969], en: 'Columbus', ru: 'Коламбус', names: { 'Columbus Blue Jackets': 'CBJ' } },
   DAL: { lonlat: [-96.81, 32.79], en: 'Dallas', ru: 'Даллас', names: { 'Dallas Stars': 'DAL' } },
   DET: { lonlat: [-83.055, 42.341], en: 'Detroit', ru: 'Детройт', names: { 'Detroit Red Wings': 'DET' } },
   EDM: { lonlat: [-113.497, 53.547], en: 'Edmonton', ru: 'Эдмонтон', names: { 'Edmonton Oilers': 'EDM' } },
   FLA: { lonlat: [-80.326, 26.158], en: 'Sunrise', ru: 'Санрайз', names: { 'Florida Panthers': 'FLA' } },
-  HFD: { lonlat: [-72.677, 41.767], en: 'Hartford', ru: 'Хартфорд', names: { 'Hartford Whalers': 'HFD' } },
-  KCS: { lonlat: [-94.58, 39.097], en: 'Kansas City', ru: 'Канзас-Сити', names: { 'Kansas City Scouts': 'KCS' } },
+  HFD: { lonlat: [-72.677, 41.767], en: 'Hartford', ru: 'Хартфорд', names: { 'Hartford Whalers': 'HFD_19921993-19961997' } },
+  KCS: { lonlat: [-94.58, 39.097], en: 'Kansas City', ru: 'Канзас-Сити', names: { 'Kansas City Scouts': 'KCS_19741975-19761977' } },
   LAK: { lonlat: [-118.267, 34.043], en: 'Los Angeles', ru: 'Лос-Анджелес', names: { 'Los Angeles Kings': 'LAK' } },
   MIN: { lonlat: [-93.101, 44.945], en: 'Saint Paul', ru: 'Сент-Пол', names: { 'Minnesota Wild': 'MIN' } },
-  MNS: { lonlat: [-93.296, 44.854], en: 'Bloomington', ru: 'Блумингтон', names: { 'Minnesota North Stars': 'MNS' } },
+  MNS: { lonlat: [-93.296, 44.854], en: 'Bloomington', ru: 'Блумингтон', names: { 'Minnesota North Stars': 'MNS_19911992-19921993' } },
   MTL: { lonlat: [-73.569, 45.496], en: 'Montreal', ru: 'Монреаль', names: { 'Montréal Canadiens': 'MTL' } },
   NSH: { lonlat: [-86.778, 36.159], en: 'Nashville', ru: 'Нэшвилл', names: { 'Nashville Predators': 'NSH' } },
   NJD: { lonlat: [-74.171, 40.734], en: 'Newark', ru: 'Ньюарк', names: { 'New Jersey Devils': 'NJD' } },
   NYI: { lonlat: [-73.725, 40.717], en: 'Elmont', ru: 'Элмонт', names: { 'New York Islanders': 'NYI' } },
   NYR: { lonlat: [-73.993, 40.75], en: 'New York', ru: 'Нью-Йорк', names: { 'New York Rangers': 'NYR' } },
-  OAK: { lonlat: [-122.203, 37.75], en: 'Oakland', ru: 'Окленд', names: { 'California Golden Seals': 'CGS', 'Oakland Seals': 'OAK' } },
+  OAK: { lonlat: [-122.203, 37.75], en: 'Oakland', ru: 'Окленд', names: { 'California Golden Seals': 'CGS_19741975-19761977', 'Oakland Seals': 'OAK_19671968-19691970' } },
   OTT: { lonlat: [-75.927, 45.297], en: 'Ottawa', ru: 'Оттава', names: { 'Ottawa Senators': 'OTT' } },
   PHI: { lonlat: [-75.172, 39.901], en: 'Philadelphia', ru: 'Филадельфия', names: { 'Philadelphia Flyers': 'PHI' } },
   PIT: { lonlat: [-79.989, 40.439], en: 'Pittsburgh', ru: 'Питтсбург', names: { 'Pittsburgh Penguins': 'PIT' } },
-  QUE: { lonlat: [-71.249, 46.83], en: 'Quebec City', ru: 'Квебек', names: { 'Quebec Nordiques': 'QUE' } },
+  QUE: { lonlat: [-71.249, 46.83], en: 'Quebec City', ru: 'Квебек', names: { 'Quebec Nordiques': 'QUE_19791980-19941995' } },
   SJS: { lonlat: [-121.901, 37.333], en: 'San Jose', ru: 'Сан-Хосе', names: { 'San Jose Sharks': 'SJS' } },
   SEA: { lonlat: [-122.354, 47.622], en: 'Seattle', ru: 'Сиэтл', names: { 'Seattle Kraken': 'SEA' } },
   STL: { lonlat: [-90.203, 38.627], en: 'St. Louis', ru: 'Сент-Луис', names: { 'St. Louis Blues': 'STL' } },
   TBL: { lonlat: [-82.452, 27.943], en: 'Tampa', ru: 'Тампа', names: { 'Tampa Bay Lightning': 'TBL' } },
   TOR: { lonlat: [-79.379, 43.643], en: 'Toronto', ru: 'Торонто', names: { 'Toronto Maple Leafs': 'TOR' } },
-  UTA: { lonlat: [-111.901, 40.768], en: 'Salt Lake City', ru: 'Солт-Лейк-Сити', names: { 'Utah Mammoth': 'UTA', 'Utah Hockey Club': 'UTA' } },
+  UTA: { lonlat: [-111.901, 40.768], en: 'Salt Lake City', ru: 'Солт-Лейк-Сити', names: { 'Utah Mammoth': 'UTA', 'Utah Hockey Club': 'UTA_20242025-20242025' } },
   VAN: { lonlat: [-123.109, 49.278], en: 'Vancouver', ru: 'Ванкувер', names: { 'Vancouver Canucks': 'VAN' } },
   VGK: { lonlat: [-115.178, 36.103], en: 'Las Vegas', ru: 'Лас-Вегас', names: { 'Vegas Golden Knights': 'VGK' } },
   WSH: { lonlat: [-77.021, 38.898], en: 'Washington', ru: 'Вашингтон', names: { 'Washington Capitals': 'WSH' } },
