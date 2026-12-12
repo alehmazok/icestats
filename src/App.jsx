@@ -14,6 +14,7 @@ export default function App() {
   const [team, setTeam] = useState(ALL);
   const [country, setCountry] = useState(null);
   const [region, setRegion] = useState('world');
+  const [onlyCurrent, setOnlyCurrent] = useState(false);
   const theme = useTheme();
   // NHL serves a dark-background variant of every logo.
   const logo = (url) => (theme.resolved === 'dark' ? url?.replace('_light.svg', '_dark.svg') : url);
@@ -28,8 +29,10 @@ export default function App() {
   const players = useMemo(() => {
     if (!data) return [];
     const teams = team === ALL ? data.teams : data.teams.filter((t) => t.abbrev === team);
-    return teams.flatMap((t) => t.players.map((p) => ({ ...p, team: t.abbrev, teamLogo: t.logo })));
-  }, [data, team]);
+    return teams
+      .flatMap((t) => t.players.map((p) => ({ ...p, team: t.abbrev, teamLogo: t.logo })))
+      .filter((p) => !onlyCurrent || p.current !== false);
+  }, [data, team, onlyCurrent]);
 
   const counts = useMemo(() => {
     const c = {};
@@ -87,7 +90,12 @@ export default function App() {
             <h2>{current ? current.name : 'Вся лига'}</h2>
             <p>
               {players.length} {plural(players.length)} из {ranking.length} {countriesWord(ranking.length)}
+              {data.season && ` · сезон ${data.season.slice(0, 4)}–${data.season.slice(6)}`}
             </p>
+            <label className="toggle">
+              <input type="checkbox" checked={onlyCurrent} onChange={(e) => { setOnlyCurrent(e.target.checked); setCountry(null); }} />
+              Только текущий состав
+            </label>
           </div>
           <div className="segmented">
             {Object.entries(REGIONS).map(([key, r]) => (
@@ -130,6 +138,13 @@ export default function App() {
                         {team === ALL && ` · ${p.team}`}
                       </span>
                       <span className="muted">{[p.city, p.region].filter(Boolean).join(', ')}</span>
+                      {(p.gamesPlayed > 0 || p.current === false) && (
+                        <span className="muted">
+                          {p.gamesPlayed > 0 && `${p.gamesPlayed} ${gamesWord(p.gamesPlayed)} в сезоне`}
+                          {p.gamesPlayed > 0 && p.current === false && ' · '}
+                          {p.current === false && <em>не в текущем составе</em>}
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -171,6 +186,14 @@ function Avatar({ player }) {
 
 function groupBy(list, key) {
   return list.reduce((acc, x) => ((acc[key(x)] ??= []).push(x), acc), {});
+}
+
+function gamesWord(n) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'матч';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'матча';
+  return 'матчей';
 }
 
 function countriesWord(n) {

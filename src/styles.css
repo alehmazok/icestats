@@ -122,3 +122,5 @@ main { padding: 20px 24px 40px; min-width: 0; }
 .avatar.fallback { display: grid; place-items: center; font-weight: 600; color: var(--muted); }
 .theme-switch { margin: 12px 8px 0; width: fit-content; }
 .theme-switch button { padding: 4px 8px; font-size: 12px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.player em { font-style: normal; color: var(--accent); }
