@@ -4,7 +4,6 @@ import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import { numericToAlpha3, countryName } from './countries.js';
 import { EMPTY } from './scale.js';
-import { plural } from './format.js';
 
 const WIDTH = 960;
 const HEIGHT = 520;
@@ -12,16 +11,16 @@ const HEIGHT = 520;
 const land = feature(world, world.objects.countries).features.filter((f) => f.id !== '010'); // no Antarctica
 
 export const REGIONS = {
-  world: { label: 'Мир', bbox: null },
-  na: { label: 'Северная Америка', bbox: [-168, 14, -52, 72] },
-  eu: { label: 'Европа', bbox: [-11, 36, 42, 71] },
+  world: { bbox: null },
+  na: { bbox: [-168, 14, -52, 72] },
+  eu: { bbox: [-11, 36, 42, 71] },
 };
 
 function bboxFeature([w, s, e, n]) {
   return { type: 'MultiPoint', coordinates: [[w, s], [e, n], [w, n], [e, s], [(w + e) / 2, n], [(w + e) / 2, s]] };
 }
 
-export default function WorldMap({ counts, color, selected, onSelect, region }) {
+export default function WorldMap({ counts, color, selected, onSelect, region, lang, t }) {
   const [hover, setHover] = useState(null);
 
   const { path, shapes } = useMemo(() => {
@@ -38,7 +37,7 @@ export default function WorldMap({ counts, color, selected, onSelect, region }) 
 
   return (
     <div className="map-wrap" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="map" role="img" aria-label="Карта мира: страны рождения игроков">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="map" role="img" aria-label={t.mapLabel}>
         <path d={sphere} className="sphere" />
         <path d={graticule} className="graticule" />
         {shapes.map((s) => {
@@ -63,8 +62,8 @@ export default function WorldMap({ counts, color, selected, onSelect, region }) 
       </svg>
       {hover && hover.a3 && (
         <div className="tooltip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
-          <strong>{countryName(hover.a3)}</strong>
-          <span>{hover.n ? `${hover.n} ${plural(hover.n)}` : 'нет игроков'}</span>
+          <strong>{countryName(hover.a3, lang)}</strong>
+          <span>{hover.n ? t.players(hover.n) : t.noPlayers}</span>
         </div>
       )}
     </div>

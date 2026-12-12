@@ -29,6 +29,7 @@ const DATA = {
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => structuredClone(DATA) })));
   delete document.documentElement.dataset.theme;
+  localStorage.setItem('lang', 'ru');
 });
 
 const header = () => screen.getByRole('heading', { level: 2 }).parentElement;
@@ -113,5 +114,31 @@ describe('App', () => {
     fetch.mockResolvedValueOnce({ ok: false, status: 404 });
     render(<App />);
     expect(await screen.findByText(/Не удалось загрузить данные: HTTP 404/)).toBeInTheDocument();
+  });
+
+  it('switches to English and remembers the choice', async () => {
+    render(<App />);
+    await screen.findByText('Вся лига', { selector: 'h2' });
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(localStorage.getItem('lang')).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Whole league');
+    expect(header()).toHaveTextContent('6 players from 4 countries · 2026–27 season');
+    expect(screen.getByRole('button', { name: 'Europe' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Vancouver Canucks/ }));
+    fireEvent.click(within(ranking()).getByText(/Belarus/));
+    expect(panelTitle()).toHaveTextContent('Belarus · 1 player');
+    expect(screen.getByText('not on current roster')).toBeInTheDocument();
+    expect(screen.getByText(/2 games this season/)).toBeInTheDocument();
+    expect(screen.getByText(/· G$/)).toBeInTheDocument();
+  });
+
+  it('starts in English for a non-Russian browser with no saved choice', async () => {
+    localStorage.removeItem('lang');
+    render(<App />);
+    expect(await screen.findByText('Whole league', { selector: 'h2' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Current roster only')).toBeInTheDocument();
   });
 });
