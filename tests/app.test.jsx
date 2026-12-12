@@ -24,7 +24,7 @@ const DATA = {
       abbrev: 'VAN', name: 'Vancouver Canucks', logo: 'https://assets.test/VAN_light.svg', division: 'Pacific',
       players: [
         player(1, 'Elias Pettersson', 'SWE'),
-        player(2, 'Thatcher Demko', 'USA', { position: 'G' }),
+        player(2, 'Thatcher Demko', 'USA', { position: 'G', headshot: 'https://assets.test/demko.png' }),
         player(3, 'Nikita Tolopilo', 'BLR', { position: 'G', current: false, gamesPlayed: 2 }),
       ],
     },
@@ -158,6 +158,8 @@ describe('App', () => {
     fireEvent.click(screen.getByText('Auston Matthews'));
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Auston Matthews');
+    // no headshot in the fixture, so the header shows initials
+    expect(document.querySelector('.career-head .avatar.large')).toHaveTextContent('AM');
     expect(header()).toHaveTextContent('750 матчей за 2 команды');
     const stops = document.querySelectorAll('.stop');
     expect(stops).toHaveLength(2);
@@ -174,6 +176,13 @@ describe('App', () => {
     expect(callout()).toHaveTextContent('2. Atlanta Thrashers');
     expect(callout()).toHaveTextContent('-3');
     expect(document.querySelectorAll('.career-table tbody tr')).toHaveLength(3);
+    // each city shows the logo of the team of that time; a logo that fails to load falls back to the number
+    const logo = (label) => screen.getByRole('button', { name: new RegExp(label) }).querySelector('image');
+    expect(logo('Atlanta Thrashers').getAttribute('href')).toBe('https://assets.nhle.com/logos/nhl/svg/ATL_light.svg');
+    fireEvent.error(logo('Atlanta Thrashers'));
+    expect(logo('Atlanta Thrashers')).toBeNull();
+    expect(screen.getByRole('button', { name: /Atlanta Thrashers/ }).querySelector('.stop-num')).toHaveTextContent('2');
+    expect(callout().querySelector('img')).toBeNull();
 
     fireEvent.click(screen.getByText('← назад'));
     expect(panelTitle()).toHaveTextContent('США');
@@ -185,6 +194,7 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Найти игрока…'), { target: { value: 'demkó' } });
     fireEvent.click(screen.getByRole('button', { name: 'Thatcher Demko' }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Thatcher Demko');
+    expect(document.querySelector('.career-head img.avatar.large')).toHaveAttribute('src', 'https://assets.test/demko.png');
     const callout = document.querySelector('.callout');
     expect(callout).toHaveTextContent('КН2.40');
     expect(callout).toHaveTextContent('%ОБ.900');

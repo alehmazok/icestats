@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import WorldMap, { REGIONS } from './WorldMap.jsx';
 import CareerMap from './CareerMap.jsx';
+import Avatar from './Avatar.jsx';
 import { makeScale } from './scale.js';
 import { countryName, flag } from './countries.js';
 import { useTheme } from './theme.js';
@@ -113,6 +114,7 @@ export default function App() {
             stints={data.careers ? data.careers[careerPlayer.id] ?? [] : null}
             lang={lang}
             t={t}
+            dark={theme.resolved === 'dark'}
             onBack={() => setPlayerId(null)}
           />
         ) : (
@@ -243,13 +245,6 @@ const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 
 function hideImg(e) {
   e.currentTarget.style.visibility = 'hidden';
-}
-
-function Avatar({ player }) {
-  const [failed, setFailed] = useState(!player.headshot);
-  const initials = player.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
-  if (failed) return <span className="avatar fallback" aria-hidden="true">{initials}</span>;
-  return <img className="avatar" src={player.headshot} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function groupBy(list, key) {
